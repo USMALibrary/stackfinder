@@ -65,6 +65,11 @@
   .cbtn{background:var(--panel2);border:1px solid var(--line);color:var(--muted);border-radius:7px;
     padding:8px 13px;font-size:14px;cursor:pointer}
   .cbtn.on{border-color:var(--gold);color:var(--gold);background:rgba(255,213,48,.1)}
+  .qbtn{background:var(--panel2);border:1px solid var(--gold-dim);color:var(--pale);
+    border-radius:999px;padding:7px 14px;font-size:12.5px;cursor:pointer;font-family:inherit}
+  .qbtn:hover{border-color:var(--gold);color:var(--gold)}
+  .qlab{align-self:center;color:var(--muted);font-size:10.5px;letter-spacing:.1em;
+    text-transform:uppercase;margin-right:4px}
   #scroll{overflow-y:auto;flex:1}
   #result{margin:0 20px 14px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);
     overflow:hidden;display:none}
@@ -207,6 +212,8 @@
     body.kiosk #kCard .q{font-size:clamp(18px,2vw,32px)}
     body.kiosk #kFloorBig{font-size:clamp(56px,7.2vw,132px)}
     body.kiosk #kWhere{font-size:clamp(19px,2.2vw,36px)}
+    body.kiosk .qbtn{font-size:clamp(14px,1.5vw,26px);padding:clamp(8px,.9vw,15px) clamp(14px,1.5vw,26px)}
+    body.kiosk .qlab{font-size:clamp(11px,1vw,17px)}
     body.kiosk #kSteps{font-size:clamp(14.5px,1.5vw,25px)}
     body.kiosk #kFlag{font-size:clamp(13px,1.25vw,21px)}
   }
@@ -474,6 +481,9 @@ const FLOORS=[
            where:"south east wing",unsure:true},
           {label:"Poe Memorial",rect:[0.37,0.68,0.45,0.79],
            where:"the archway leading to the south west wing",unsure:true},
+          {label:"West Point Press",rect:[0.640,0.270,0.950,0.645],
+           where:"east wing, the area around the east stair, opening soon",
+           note:"Planned location, marked on a plan 8 Dec 2026. Not open yet."},
           {label:"Thomas Jefferson Cabinet Replica",rect:null},
           {label:"Class of 1925 Geophysical Globe",rect:null,
            where:"beside the Jefferson Cabinet Replica"},
@@ -508,6 +518,9 @@ const FLOORS=[
  {n:6,plan:"floor06.png",name:"Rotunda Level",blurb:"Haig Room, Terrace, Rotunda Art Gallery",stacks:[],
   places:[{label:"Class of 1981 Rotunda Art Gallery",rect:[0.44,0.43,0.62,0.62],
            where:"the sixth floor lobby"},
+          {label:"Mathematical String Models",rect:[0.415,0.675,0.660,0.820],
+           where:"the central bay just south of the rotunda",
+           note:"Located from a marked plan, 8 Dec 2026. Geometric string models of formulas."},
           {label:"Haig Room",rect:[0.655,0.35,0.995,0.80],
            where:"east, through the doors at the rotunda's southeast corner",unsure:true,
            note:"Reserved for special functions; the hallway is open to patrons."},
@@ -523,6 +536,21 @@ const FLOORS=[
 const OFFSITE=[{label:"Archives &amp; Special Collections",
   note:"Moving to Cullum Hall, across Thayer Road, opening soon. No longer in Bartlett Hall North, though some guides still say so. Contact a librarian before going over."}];
 
+/* The collection filter is staff-only. A patron at the kiosk does not know
+   whether their book sits in Departmental or Oversized, and ?loc= sets that
+   automatically when Scout links in, so the kiosk row holds shortcuts to the
+   things people actually walk up and ask for instead. Display text first, then
+   what gets searched. */
+const QUICK=[["Howitzers (yearbooks)","Howitzers"],
+             ["Course Reserves","Course Reserves"],
+             ["Poe Arch","Poe Memorial"],
+             ["Math Models","Mathematical String Models"],
+             ["West Point Press","West Point Press"],
+             ["Ring Case","Ring Case"],
+             ["Haig Room","Haig Room"],
+             ["Terrace","Class of 1975 Terrace"],
+             ["Writing Center","Mounger Writing Center"],
+             ["Archives","Archives"]];
 const EXAMPLES=["E181 .W47","CT275","DS557","HD30.28","PN1995","PR6023","QA76.73","U21","Atlases","Howitzers"];
 
 /* A call number alone is ambiguous once a title sits in a named collection,
@@ -537,7 +565,7 @@ const COLLECTIONS=[
  {id:"gov",label:"Gov Docs / Periodicals",floor:2,zone:"SE",match:["gov","period","journal","serial"]},
  {id:"over",label:"Oversized",floor:5,zone:"SE",match:["oversiz","folio"]}
 ];
-const NOTICES=[{floors:[4],text:"The south east corner of floor 4 is being turned into classroom space, so shelving in the east wing may have shifted. Check with the desk if a run is not where this says."}];
+const NOTICES=[{floors:[4],text:"Floor 4 is changing: the south east corner is becoming classroom space for the Archives move, and the West Point Press is going into the east wing. Shelving there may have shifted, so check with the desk if a run is not where this says."}];
 let collection="main";
 function collFromLoc(loc){
   const t=String(loc||"").toLowerCase();
@@ -633,7 +661,11 @@ function findByName(raw,exactOnly){
     "reserve":"course reserves","reference":"reference books","atlas":"atlases",
     "howitzer":"howitzers","dissertation":"dissertations","oversize":"oversized",
     "paperback":"paperback","new book":"new books","writing":"mounger","terrace":"terrace",
-    "ring":"class ring","print":"printers","cafe":"cafe","front desk":"front desk"};
+    "ring":"class ring","print":"printers","cafe":"cafe","front desk":"front desk",
+    "yearbook":"howitzers","math":"mathematical","model":"mathematical",
+    "string":"mathematical","sculpt":"mathematical","geometric":"mathematical",
+    "formula":"mathematical","press":"west point press",
+    "haig":"haig","poe":"poe","globe":"globe","statue":"jefferson"};
   for(const a in al){
     if(!q.includes(a)) continue;
     for(const f of FLOORS){
@@ -911,6 +943,10 @@ function floorLabels(rec){
   l1.position.set(-PLATE_W/2-5.5,2.2,0); l1.scale.multiplyScalar(2.3); g.add(l1);
   const l2=textSprite(f.name.replace(/&amp;/g,"&"),{size:40,color:"#B2B4B3",bg:"rgba(26,32,26,.8)"});
   l2.position.set(-PLATE_W/2-5.5,-1.6,0); l2.scale.multiplyScalar(1.7); g.add(l2);
+  /* The labels sit in the same transparent pass as the floor plates and lose
+     the distance sort to any plate nearer the camera, which clips the second
+     line. depthTest is already off; this puts them last in the queue too. */
+  l1.renderOrder=l2.renderOrder=10;
   rec.labels=[l1,l2];
 }
 function layout(t){
@@ -991,15 +1027,18 @@ function focus(hit){
 const $=id=>document.getElementById(id);
 const dec=s=>String(s).replace(/&amp;/g,"&");
 (function buildColl(){
-  const sel=$("coll"); const bar=$("kColl");
+  const sel=$("coll"), bar=$("kColl");
   COLLECTIONS.forEach(c=>{
     const o=document.createElement("option"); o.value=c.id; o.textContent=dec(c.label); sel.appendChild(o);
-    const b=document.createElement("button"); b.className="cbtn"; b.dataset.c=c.id;
-    b.textContent=dec(c.label).split(" \u2014 ")[0];
-    b.onclick=()=>{ setColl(c.id); if($("kq").value.trim()) run(); };
-    bar.appendChild(b);
   });
   sel.onchange=()=>{ setColl(sel.value); if($("q").value.trim()) run(); };
+  const lab=document.createElement("span"); lab.className="qlab"; lab.textContent="Or jump to";
+  bar.appendChild(lab);
+  QUICK.forEach(([label,q])=>{
+    const b=document.createElement("button"); b.className="qbtn"; b.textContent=label;
+    b.onclick=()=>{ setColl("main"); $("kq").value=q; run(q); };
+    bar.appendChild(b);
+  });
 })();
 function setColl(id){
   collection=id; $("coll").value=id;

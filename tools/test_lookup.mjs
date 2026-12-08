@@ -66,7 +66,11 @@ console.log("-- short queries must not match mid-word --");
 ok("'pr' is not an exact name match", String(mod.findByName("pr", true)), "null");
 ok("'PR' routes as a class letter", floorOf("PR"), "5/NE");
 ok("'D' routes as a class letter", floorOf("D"), "3/SE");
-const named = (q) => { const r = mod.findByName(q); return r && r.floor ? `${r.floor.n}/${r.zone.id}` : "none"; };
+const named = (q) => { const r = mod.findByName(q);
+  if (!r) return "none";
+  if (r.offsite) return "offsite";
+  if (!r.floor) return "none";
+  return `${r.floor.n}/${r.zone ? r.zone.id : "place"}`; };
 ok("'DVD' still finds DVDs", named("DVD"), "2/SE");
 
 console.log("-- rooms --");
@@ -85,6 +89,18 @@ console.log("-- named collections --");
 [["Atlases", "2/NE"], ["Newspapers", "2/NE"], ["Microfilm", "2/SE"],
  ["Howitzers", "2/C"], ["Dissertations", "4/C"],
  ["Oversized", "5/SE"], ["paperback", "5/C"]].forEach(([q, want]) => ok(q, named(q), want));
+console.log("-- kiosk shortcuts --");
+[["Howitzers","2/C"],["Course Reserves","2/"],["Poe Memorial","4/"],
+ ["Mathematical String Models","6/"],["West Point Press","4/"],["Haig Room","6/"],["Class of 1975 Terrace","6/"],
+ ["Mounger Writing Center","2/NE"],["Ring Case","2/"]].forEach(([q,want])=>{
+   const got=named(q);
+   ok("shortcut: "+q, got && String(got).startsWith(want) ? want : got, want);
+ });
+[["yearbooks","2/C"],["math models","6/"],["poe","4/"],
+ ["string models","6/"],["geometric sculptures","6/"],["the press","4/"]].forEach(([q,want])=>{
+   const got=named(q);
+   ok("typed: "+q, got && String(got).startsWith(want) ? want : got, want);
+ });
 ok("Special Collections is off-site", String(!!mod.findByName("special collections").offsite), "true");
 
 console.log(fails ? `\n${fails} FAILURE(S)` : "\nall tests pass");
