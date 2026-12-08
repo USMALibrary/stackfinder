@@ -1,0 +1,154 @@
+{
+  "_comment": [
+    "Shelf-end range labels photographed on 2026-12-07, floors 4 and 5.",
+    "These are individual stack-face runs, one level finer than the wings in",
+    "index.html. The app does not route on them yet; see CLAUDE.md.",
+    "'wing' is null where the photo does not establish which wing the run is in.",
+    "Entries marked unreadable need a clearer photo.",
+    "wallSigns is now complete for every shelving wing except floor 5's north east wing, whose sign has not been photographed."
+  ],
+  "captured": "2026-12-07",
+  "source": "endcap labels, photographed in situ",
+  "runs": [
+    {
+      "floor": 4,
+      "wing": null,
+      "start": "H1.A472 v.19",
+      "end": "HB87.R67 1997"
+    },
+    {
+      "floor": 4,
+      "wing": null,
+      "start": "HB87.S234 2001",
+      "end": "HB3722.I83 2005"
+    },
+    {
+      "floor": 4,
+      "wing": null,
+      "start": "HV6431.S6415 2008",
+      "end": "HV7433.N49 Z56"
+    },
+    {
+      "floor": 4,
+      "wing": null,
+      "start": "HV7434.G9 E87 2016",
+      "end": "JA42.M313"
+    },
+    {
+      "floor": 4,
+      "wing": null,
+      "start": null,
+      "end": null,
+      "unreadable": true,
+      "note": "JC/JK run, two labels, photo too blurry to transcribe"
+    },
+    {
+      "floor": 4,
+      "wing": null,
+      "start": "JX1391.H33 1982",
+      "end": "JZ6010.S43 2002",
+      "note": "last run on floor 4; confirms the lift-lobby sign's H-JZ6010"
+    },
+    {
+      "floor": 5,
+      "wing": "NE",
+      "start": "JZ6045.64 2003",
+      "end": "K5256.O58 2001",
+      "note": "first run on floor 5; confirms the lift-lobby sign's JZ6045-Z"
+    },
+    {
+      "floor": 5,
+      "wing": "NE",
+      "start": "K5256.S26 2009",
+      "end": "KF3941.46 2005"
+    },
+    {
+      "floor": 5,
+      "wing": "NE",
+      "start": "PR63 .C66 2008",
+      "end": "PR4381 .M23 2002"
+    },
+    {
+      "floor": 5,
+      "wing": "NE",
+      "start": "PR4381 .O47 2009",
+      "end": "PR9180.2 .E64"
+    },
+    {
+      "floor": 5,
+      "wing": "SE",
+      "start": null,
+      "end": null,
+      "label": "OVERSIZE",
+      "note": "two adjacent faces labelled OVERSIZE only, no call numbers"
+    },
+    {
+      "floor": 5,
+      "wing": "SW",
+      "start": "T1.F825 S56",
+      "end": "TA177.4 B565 2014"
+    },
+    {
+      "floor": 5,
+      "wing": "SW",
+      "start": "TA177.4 D45 1990",
+      "end": "TA1555 S38"
+    }
+  ],
+  "wallSigns": [
+    {
+      "floor": 2,
+      "wing": "east wing",
+      "rooms": "233-236",
+      "text": "Atlases, Mounger Writing Center, Newspapers"
+    },
+    {
+      "floor": 2,
+      "wing": "east wing",
+      "rooms": "235-237",
+      "text": "Journals/Periodicals, Bound Periodicals, DVD's, Government Documents, Microfilm"
+    },
+    {
+      "floor": 3,
+      "wing": "east wing",
+      "rooms": "315-317",
+      "text": "Library Shelves A to D"
+    },
+    {
+      "floor": 3,
+      "wing": "east wing",
+      "rooms": "316-318",
+      "text": "Library Shelves D"
+    },
+    {
+      "floor": 3,
+      "wing": "west wing",
+      "rooms": "307-313",
+      "text": "Library Shelves E to G, Restrooms"
+    },
+    {
+      "floor": 4,
+      "wing": "east wing",
+      "rooms": "427-430",
+      "text": "Library Shelves H to JZ"
+    },
+    {
+      "floor": 4,
+      "wing": "west wing",
+      "rooms": "407-426",
+      "text": "Library Classroom, Library Staff Offices, CFE Classroom, Restrooms"
+    },
+    {
+      "floor": 5,
+      "wing": "east wing",
+      "rooms": "516-518",
+      "text": "Library Shelves Oversized Q to S"
+    },
+    {
+      "floor": 5,
+      "wing": "west wing",
+      "rooms": "506-513",
+      "text": "Library Shelves T to Z, Meeting Room 513, Restrooms"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+# Architectural drawings and the source PDF: withheld for information security.
+# Kept in SharePoint; copy them in locally when you need to build.
+# See NOTES-internal.md.
+floor0*.png
+tools/source/
+
+# build output: contains the embedded plans, same rule applies
+dist/
+
+# operational detail: the repo is public
+NOTES-internal.md
+
+node_modules/
+.DS_Store

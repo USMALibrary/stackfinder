@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jefferson Hall Stack Finder</title>
+<meta name="claude:search" content="An interactive 3D stack finder for Jefferson Hall, the USMA Library at West Point. Enter a Library of Congress call number or a place name and it highlights the floor and shelf area on a stack of real CAD floor plans, with compass directions and a route from the passenger elevators. Has a full-screen kiosk mode with an on-screen keyboard, and a survey mode for recording the start and end call number of each shelf run. Also known as a stack map, shelf locator, or library wayfinding tool.">
+<style>
+  :root{
+    --bg:#121419; --panel:#191c22; --panel2:#20242d; --line:#2c313b;
+    --ink:#eef1f6; --muted:#98a1b0; --gold:#d7b56d; --gold-dim:#8a7342;
+    --cyan:#5fb3d4; --warn:#e0a356;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;
+    font:15px/1.5 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  #app{display:flex;height:100%}
+  #side{width:372px;flex:0 0 372px;background:var(--panel);border-right:1px solid var(--line);
+    display:flex;flex-direction:column;overflow:hidden}
+  .pad{padding:16px 20px}
+  .brand{border-bottom:1px solid var(--line)}
+  .brand h1{margin:0;font-size:17px;font-weight:650}
+  .brand p{margin:3px 0 0;color:var(--muted);font-size:12.5px}
+  label.fld{display:block;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;
+    color:var(--muted);margin:0 0 7px}
+  .searchrow{display:flex;gap:8px}
+  input[type=text]{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line);
+    color:var(--ink);border-radius:6px;padding:11px 12px;font-size:15px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  input[type=text]:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(215,181,109,.13)}
+  button.go{background:var(--gold);color:#17191d;border:0;border-radius:6px;padding:0 15px;
+    font-weight:650;cursor:pointer;font-size:14px}
+  button.go:hover{background:#e6c884}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .chip{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:20px;
+    padding:4px 10px;font-size:11.5px;cursor:pointer;font-family:ui-monospace,Menlo,monospace}
+  .chip:hover{border-color:var(--gold);color:var(--gold)}
+  select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    border-radius:6px;padding:9px 10px;font-size:13.5px;font-family:inherit}
+  select:focus{outline:none;border-color:var(--gold)}
+  #kColl{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
+  .cbtn{background:var(--panel2);border:1px solid var(--line);color:var(--muted);border-radius:7px;
+    padding:8px 13px;font-size:14px;cursor:pointer}
+  .cbtn.on{border-color:var(--gold);color:var(--gold);background:rgba(215,181,109,.1)}
+  #scroll{overflow-y:auto;flex:1}
+  #result{margin:0 20px 14px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);
+    overflow:hidden;display:none}
+  #result.on{display:block}
+  #result .head{padding:12px 15px;border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,rgba(215,181,109,.13),transparent)}
+  #result .cn{font-family:ui-monospace,Menlo,monospace;font-size:17px;color:var(--gold);
+    font-weight:600;word-break:break-all}
+  #result .zone{font-size:12.5px;color:var(--muted);margin-top:3px}
+  #result .body{padding:12px 15px}
+  .big{display:flex;gap:9px;margin-bottom:11px}
+  .cell{flex:1;background:rgba(255,255,255,.035);border-radius:6px;padding:8px 10px}
+  .cell .k{font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+  .cell .v{font-size:18px;font-weight:650;margin-top:2px;line-height:1.15}
+  ol.steps{margin:0;padding-left:19px;font-size:13.5px;color:#cfd6e2}
+  ol.steps li{margin-bottom:5px}
+  .flag{margin-top:10px;font-size:11.5px;color:var(--warn);border:1px solid #6a4f28;
+    background:rgba(224,163,86,.08);border-radius:5px;padding:7px 9px;line-height:1.45}
+  .msg{margin:0 20px 14px;padding:11px 13px;border:1px solid #5c3a3a;background:#2a1e1e;
+    border-radius:8px;font-size:13px;color:#f0c9c9;display:none}
+  .msg.on{display:block}
+  .sect{margin:2px 20px 9px;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;
+    color:var(--muted);padding-top:14px;border-top:1px solid var(--line)}
+  .fl{margin:0 13px 3px}
+  .fh{display:flex;align-items:center;gap:9px;padding:7px 9px;cursor:pointer;border-radius:6px}
+  .fh:hover{background:rgba(255,255,255,.04)}
+  .num{width:25px;height:25px;flex:0 0 25px;border-radius:5px;background:var(--panel2);
+    border:1px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:700}
+  .nm{font-size:13.5px;font-weight:600}
+  .sub{font-size:11.5px;color:var(--muted)}
+  .rng{margin-left:auto;font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--gold)}
+  .zl{list-style:none;margin:1px 0 7px;padding:0 9px 0 43px}
+  .zl li{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted);
+    padding:3px 0;cursor:pointer;border-bottom:1px dotted rgba(255,255,255,.06)}
+  .zl li:hover{color:var(--gold)}
+  .zl li .r{font-family:ui-monospace,Menlo,monospace;color:#b9c2d0}
+  .zl li .u{color:var(--warn);font-size:10.5px}
+  .note{margin:0 20px 20px;font-size:12px;color:var(--muted);line-height:1.6;
+    border-left:2px solid var(--gold-dim);padding-left:11px}
+  #survey{margin:0 20px 16px;display:none}
+  #survey.on{display:block}
+  #survey .row{display:flex;gap:7px;margin-bottom:7px}
+  #survey input{font-size:13px;padding:8px 10px}
+  #survey .lbl{font-size:12px;color:var(--gold);font-weight:600;margin-bottom:7px}
+  #survey .hint{font-size:11.5px;color:var(--muted);margin-bottom:9px;line-height:1.5}
+  .btnrow{display:flex;gap:7px;flex-wrap:wrap}
+  .btn2{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:6px;
+    padding:7px 11px;font-size:12px;cursor:pointer}
+  .btn2:hover{border-color:var(--gold);color:var(--gold)}
+  textarea{width:100%;height:150px;background:#0e1014;border:1px solid var(--line);color:#b9c2d0;
+    border-radius:6px;padding:9px;font:11.5px/1.5 ui-monospace,Menlo,monospace;margin-top:9px;
+    display:none;resize:vertical}
+  textarea.on{display:block}
+  #stage{flex:1;position:relative;min-width:0}
+  canvas{display:block}
+  #hud{position:absolute;top:13px;left:13px;display:flex;gap:6px;flex-wrap:wrap;max-width:62%}
+  .tgl{background:rgba(25,28,34,.88);border:1px solid var(--line);color:var(--muted);
+    backdrop-filter:blur(6px);border-radius:6px;padding:7px 11px;font-size:12px;cursor:pointer}
+  .tgl:hover{color:var(--ink)}
+  .tgl.active{border-color:var(--gold);color:var(--gold)}
+  .tgl.warn.active{border-color:var(--warn);color:var(--warn)}
+  #rose{position:absolute;top:13px;right:13px;width:66px;height:66px;border-radius:50%;
+    background:rgba(25,28,34,.88);border:1px solid var(--line);backdrop-filter:blur(6px)}
+  #tip{position:absolute;pointer-events:none;background:rgba(8,10,13,.94);
+    border:1px solid var(--gold-dim);border-radius:6px;padding:7px 10px;font-size:12px;
+    display:none;max-width:235px;z-index:5}
+  #tip .t{color:var(--gold);font-family:ui-monospace,Menlo,monospace;font-weight:600}
+  #tip .s{color:var(--muted);font-size:11px}
+  #foot{position:absolute;bottom:11px;left:13px;font-size:11px;color:#6d7583}
+  #load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);
+    font-size:13px;background:var(--bg);z-index:9}
+
+  /* ---------------- kiosk ---------------- */
+  body.kiosk #side{display:none}
+  body.kiosk #hud{top:auto;bottom:14px;left:14px;max-width:none}
+  body.kiosk #foot{display:none}
+  #kiosk{display:none}
+  body.kiosk #kiosk{display:flex;flex-direction:column;position:absolute;inset:0;
+    pointer-events:none;z-index:6}
+  #kTop{pointer-events:auto;background:linear-gradient(180deg,rgba(12,14,18,.97),rgba(12,14,18,.8));
+    border-bottom:1px solid var(--gold-dim);padding:16px 26px 14px}
+  #kTop h2{margin:0 0 3px;font-size:clamp(22px,2.1vw,58px);font-family:Georgia,serif;
+    color:var(--gold);letter-spacing:.01em}
+  #kTop p{margin:0 0 12px;font-size:clamp(14px,1.1vw,30px);color:var(--muted)}
+  #kRow{display:flex;gap:12px;max-width:min(900px,70vw)}
+  #kq{flex:1;font-size:clamp(28px,2.4vw,68px);padding:.45em .6em;border-radius:9px;letter-spacing:.03em}
+  #kFind{font-size:clamp(20px,1.6vw,44px);padding:0 1.4em;border-radius:9px}
+  #kReset{font-size:clamp(16px,1.2vw,34px);padding:0 1.2em;border-radius:9px;background:var(--panel2);
+    border:1px solid var(--line);color:var(--muted);cursor:pointer}
+  #kBody{flex:1;display:flex;align-items:flex-start;justify-content:space-between;
+    padding:18px 26px;gap:18px}
+  #kCard{pointer-events:auto;width:clamp(400px,30vw,900px);flex:0 0 auto;
+    background:rgba(16,19,24,.95);
+    border:1px solid var(--gold-dim);border-radius:12px;padding:20px 22px;display:none}
+  #kCard.on{display:block}
+  #kCard .q{font-family:ui-monospace,Menlo,monospace;font-size:clamp(21px,1.7vw,46px);
+    color:var(--gold);font-weight:700;word-break:break-all;margin-bottom:14px}
+  #kFloorBig{font-size:clamp(76px,6.5vw,190px);line-height:.95;font-weight:800;color:var(--ink)}
+  #kFloorLbl{font-size:clamp(12px,.9vw,24px);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  #kWhere{font-size:clamp(21px,1.8vw,48px);font-weight:650;margin:12px 0 4px;color:var(--gold)}
+  #kRange{font-family:ui-monospace,Menlo,monospace;font-size:clamp(14px,1vw,28px);color:var(--muted)}
+  #kSteps{margin:14px 0 0;padding-left:1em;font-size:clamp(15.5px,1.25vw,34px);
+    line-height:1.55;color:#d6dce7}
+  #kSteps li{margin-bottom:6px}
+  #kErr{pointer-events:auto;width:400px;background:rgba(42,30,30,.96);border:1px solid #5c3a3a;
+    border-radius:12px;padding:18px 20px;font-size:16px;color:#f0c9c9;display:none}
+  #kErr.on{display:block}
+  #kPad{pointer-events:auto;margin-left:auto;display:none;background:rgba(16,19,24,.95);
+    border:1px solid var(--line);border-radius:12px;padding:12px}
+  body.kiosk #kPad{display:block}
+  #kPad .kr{display:flex;gap:7px;margin-bottom:7px;justify-content:center}
+  #kPad button{background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    border-radius:8px;width:clamp(52px,4vw,130px);height:clamp(50px,3.8vw,124px);
+    font-size:clamp(19px,1.6vw,46px);cursor:pointer;font-family:ui-monospace,Menlo,monospace}
+  #kPad button:active{background:var(--gold);color:#17191d}
+  #kPad button.wide{width:auto;padding:0 18px;font-size:15px;font-family:inherit}
+  /* A 55" portrait panel: the top is over head height, so every control the
+     patron touches sits in the lower half and the model gets the upper half. */
+  @media (orientation:portrait){
+    body.kiosk #kBody{flex-direction:column;justify-content:flex-end;align-items:stretch;
+      gap:14px;padding-bottom:4vh}
+    body.kiosk #kCard,body.kiosk #kErr{width:auto;flex:0 0 auto}
+    body.kiosk #kPad{margin-left:0;align-self:center}
+    body.kiosk #kPad button{width:clamp(56px,7.2vw,150px);height:clamp(54px,6.4vw,140px);
+      font-size:clamp(20px,3vw,54px)}
+    body.kiosk #kPad button.wide{width:auto;padding:0 .8em;font-size:clamp(16px,2vw,38px)}
+    body.kiosk #kRow{max-width:none}
+    body.kiosk #kq{font-size:clamp(28px,4.2vw,78px)}
+    body.kiosk #kTop h2{font-size:clamp(22px,3.6vw,66px)}
+    body.kiosk #kCard .q{font-size:clamp(21px,3vw,52px)}
+    body.kiosk #kFloorBig{font-size:clamp(76px,12vw,220px)}
+    body.kiosk #kWhere{font-size:clamp(21px,3.2vw,56px)}
+    body.kiosk #kSteps{font-size:clamp(15.5px,2.2vw,40px)}
+  }
+  /* launched with ?kiosk=1: no way out, and no survey mode for passers-by */
+  body.kiosk.locked #hud{display:none}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  @media (max-width:880px){
+    #app{flex-direction:column}
+    #side{width:100%;flex:0 0 auto;max-height:54%;border-right:0;border-bottom:1px solid var(--line)}
+    #stage{flex:1 1 auto}
+    #kPad{display:none!important}
+    #kCard{width:auto;flex:1 1 auto}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <div class="pad brand">
+      <h1>Jefferson Hall Stack Finder</h1>
+      <p>USMA Library &middot; find a book on the shelf</p>
+    </div>
+    <div class="pad" style="padding-bottom:12px">
+      <label class="fld" for="q">Call number or place</label>
+      <div class="searchrow">
+        <input id="q" type="text" placeholder="E181 .W47  /  Haig Room" autocomplete="off" spellcheck="false">
+        <button class="go" id="goBtn">Find</button>
+      </div>
+      <label class="fld" for="coll" style="margin:12px 0 7px">Collection (from the Scout record)</label>
+      <select id="coll"></select>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div id="scroll">
+      <div id="msg" class="msg"></div>
+      <div id="result">
+        <div class="head">
+          <div class="cn" id="rCall"></div>
+          <div class="zone" id="rZone"></div>
+        </div>
+        <div class="body">
+          <div class="big">
+            <div class="cell"><div class="k">Floor</div><div class="v" id="rFloor"></div></div>
+            <div class="cell"><div class="k">Area</div><div class="v" id="rArea"></div></div>
+          </div>
+          <ol class="steps" id="rSteps"></ol>
+          <div class="flag" id="rFlag" style="display:none"></div>
+        </div>
+      </div>
+      <div id="survey">
+        <div class="lbl" id="svTitle">Survey mode</div>
+        <div class="hint" id="svHint">Click a shelf run in the model, then record the first and
+          last call number on it. Saved in this browser until you export.</div>
+        <div class="row">
+          <input type="text" id="svStart" placeholder="first call no.">
+          <input type="text" id="svEnd" placeholder="last call no.">
+        </div>
+        <div class="btnrow">
+          <button class="btn2" id="svSave">Save run</button>
+          <button class="btn2" id="svClear">Clear run</button>
+          <button class="btn2" id="svExport">Export JSON</button>
+        </div>
+        <textarea id="svOut" readonly></textarea>
+      </div>
+      <div class="sect">Building directory</div>
+      <div id="legend"></div>
+      <p class="note">North is at the top. Floor ranges come from the lift-lobby directory, the most current source. Wing splits are used only on floor 3, where the older collections list agrees with it; on floors 4 and 5 that list predates the current arrangement, so a lookup stops at the floor. Survey mode records the real boundaries.</p>
+    </div>
+  </aside>
+
+  <main id="stage">
+    <div id="load">loading floor plans&hellip;</div>
+    <div id="kiosk">
+      <div id="kTop">
+        <h2>Find a book on the shelf</h2>
+        <p>Type the call number from the catalogue record, then press Find.</p>
+        <div id="kRow">
+          <input id="kq" type="text" placeholder="E181 .W47" autocomplete="off" spellcheck="false">
+          <button class="go" id="kFind">Find</button>
+          <button id="kReset">Start over</button>
+        </div>
+        <div id="kColl"></div>
+      </div>
+      <div id="kBody">
+        <div>
+          <div id="kCard">
+            <div class="q" id="kQ"></div>
+            <div id="kFloorLbl">Floor</div>
+            <div id="kFloorBig">&mdash;</div>
+            <div id="kWhere"></div>
+            <div id="kRange"></div>
+            <ol id="kSteps"></ol>
+          </div>
+          <div id="kErr"></div>
+        </div>
+        <div id="kPad"></div>
+      </div>
+    </div>
+    <div id="hud">
+      <button class="tgl active" id="tExp">Exploded</button>
+      <button class="tgl" id="tPlans">Hide plans</button>
+      <button class="tgl warn" id="tSurvey">Survey mode</button>
+      <button class="tgl" id="tKiosk">Kiosk mode</button>
+      <button class="tgl" id="tReset">Reset view</button>
+    </div>
+    <svg id="rose" viewBox="0 0 66 66">
+      <circle cx="33" cy="33" r="25" fill="none" stroke="#2c313b"/>
+      <g id="roseG">
+        <path d="M33 10 L38 33 L33 29 L28 33 Z" fill="#d7b56d"/>
+        <path d="M33 56 L28 33 L33 37 L38 33 Z" fill="#4a515e"/>
+        <text x="33" y="9" text-anchor="middle" font-size="9" fill="#d7b56d" font-weight="700">N</text>
+        <text x="60" y="36" text-anchor="middle" font-size="8" fill="#98a1b0">E</text>
+        <text x="6"  y="36" text-anchor="middle" font-size="8" fill="#98a1b0">W</text>
+        <text x="33" y="64" text-anchor="middle" font-size="8" fill="#98a1b0">S</text>
+      </g>
+    </svg>
+    <div id="tip"></div>
+    <div id="foot">Drag to orbit &middot; scroll to zoom &middot; click a shelf run for details</div>
+  </main>
+</div>
+
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ================================================================
+   BUILDING DATA   ---   north is up on the plan sheets.
+   rect = [u0,v0,u1,v1] as fractions of the plan image (u W->E, v N->S)
+   Shelf ranges are the published Circulating Books directory.
+   ================================================================ */
+const PLAN_ASPECT=2048/1237, PLATE_W=68, PLATE_D=PLATE_W/PLAN_ASPECT;
+const ELEV=[0.365,0.435,0.412,0.585];
+const NE   =[0.655,0.155,0.995,0.405],
+      NE2  =[0.655,0.020,0.995,0.405],
+      CTR_E=[[0.655,0.405,0.748,0.605],[0.912,0.405,0.995,0.605]],
+      SE   =[0.655,0.625,0.995,0.975],
+      SW   =[0.008,0.605,0.410,0.975],
+      CTR_N=[0.210,0.170,0.410,0.405];
+
+/* elevator sign says floor 4 ends JZ6010 and floor 5 starts JZ6045;
+   the collections directory puts JX-PQ on floor 4. Flag the overlap. */
+/* The lift-lobby directory is the current source for floor ranges. The older
+   collections list keeps usable wing splits on floor 3, where the two agree;
+   on floors 4 and 5 it predates the current arrangement. */
+const STALE_WINGS="The wing split on this floor comes from a list that predates the current arrangement, so this resolves to the floor. Follow the range signs at the end of each run.";
+const GAPNOTE="This sits between the last run on floor 4 (ends JZ6010.S43) and the first on floor 5 (starts JZ6045.64), both confirmed from shelf-end labels. Nothing is shelved in between, so check either end.";
+
+const FLOORS=[
+ {n:1,plan:"floor01.png",name:"Main Entrance",blurb:"Front desk, cafe, CEP, Law &amp; Philosophy",
+  stacks:[],
+  places:[{label:"Library Front Desk",rect:null},{label:"Cafe",rect:null},
+          {label:"Center for Enhanced Performance",rect:null},
+          {label:"Department of Law &amp; Philosophy",rect:null}]},
+
+ {n:2,plan:"floor02.png",name:"Periodicals &amp; Reference",blurb:"Periodicals, gov docs, AV, microform, writing centre",
+  stacks:[
+   {id:"NE",label:"East Wing, rooms 233-236",room:"233-236",
+    where:"east wing, north end",short:"East / north",rects:[NE2],
+    holds:["Atlases","Mounger Writing Center","Newspapers"]},
+   {id:"SE",label:"East Wing, rooms 235-237",room:"235-237",
+    where:"east wing, south end",short:"East / south",rects:[SE],
+    holds:["Journals and periodicals","Bound periodicals","DVDs",
+           "Government Documents","Microfilm"]},
+   {id:"DEPT",label:"Departmental Collections",room:"236",
+    where:"compact shelving, east wing centre",short:"Compact",
+    rects:[CTR_E[0]],unsure:true,
+    note:"Moved here in Aug 2026, after these wing signs were printed, so the exact bay is inferred.",
+    holds:["Law departmental library","English departmental library","GEO departmental library",
+           "Math departmental library","History departmental library"]},
+   {id:"C",label:"Central Shelves",where:"central shelving just north of the rotunda",
+    short:"Central",rects:[CTR_N],unsure:true,
+    holds:["Reference Books","Howitzers (class year books, 1895\u2013present)","New Books Display"]}],
+  places:[{label:"Library Research Space",rect:null},
+          {label:"Reference Desk",rect:[0.50,0.14,0.60,0.26],where:"centre, north of the rotunda"},
+          {label:"Circulation Desk",rect:[0.38,0.76,0.47,0.86],where:"centre, south of the rotunda"},
+          {label:"Course Reserves",rect:null},
+          {label:"Recreation Reading Room",rect:null},{label:"Printers",rect:null},
+          {label:"USMA Class Ring Case",rect:null}]},
+
+ {n:3,plan:"floor03.png",name:"Shelves A \u2013 G",sign:["A","G 9999"],signLabel:"A \u2013 G",
+  blurb:"Library administration, collaborative rooms 301-303",
+  stacks:[
+   {id:"NE",label:"East Wing, rooms 315-317",room:"315-317",
+    where:"east wing, north end",short:"East / north",rects:[NE],
+    start:"A",range:"A \u2013 D"},
+   {id:"SE",label:"East Wing, rooms 316-318",room:"316-318",
+    where:"east wing, south end",short:"East / south",rects:[SE],
+    start:"D",range:"D"},
+   {id:"SW",label:"West Wing, rooms 307-313",room:"307-313",
+    where:"west wing",short:"West wing",rects:[SW],
+    start:"E",range:"E \u2013 G"},
+   {id:"C",label:"Central Shelves",where:"",short:"\u2014",rects:[],unsure:true,
+    note:"Not on any wing sign and not identified on the floor plan. Ask at the desk.",
+    holds:["Records of the Union and Confederate Armies"]}],
+  places:[{label:"Library Administration",rect:null},{label:"Honor Kiosk",rect:null},
+          {label:"Collaborative Rooms 301-303",rect:[0.41,0.80,0.645,0.975],where:"centre, south of the rotunda"},
+          {label:"Reserve Book Room",rect:CTR_N,where:"centre, north of the rotunda"}]},
+
+ {n:4,plan:"floor04.png",name:"Shelves H \u2013 JZ6010",sign:["H","JZ 6010 .Z999"],
+  signLabel:"H \u2013 JZ6010",blurb:"Library classroom, staff offices, CFE",
+  stacks:[
+   {id:"E",label:"East Wing, rooms 427-430",room:"427-430",
+    where:"east wing",short:"East wing",
+    rects:[[0.655,0.19,0.995,0.405],CTR_E[0],CTR_E[1],SE],
+    start:"H",range:"H \u2013 JZ"},
+   {id:"C",label:"Central Shelves",where:"",short:"\u2014",rects:[],unsure:true,
+    note:"Not on any wing sign and not identified on the floor plan. Ask at the desk.",
+    holds:["Dissertations"]}],
+  places:[{label:"West Wing, rooms 407-426",rect:[0.008,0.405,0.41,0.975],
+           where:"west wing \u2014 Library Classroom, Library Staff Offices, CFE Classroom, restrooms"},
+          {label:"Center for Faculty Excellence",rect:[0.008,0.405,0.41,0.975],where:"west wing, rooms 407-426"},
+          {label:"Classroom 423 / CFE Classroom (CTE)",rect:[0.10,0.62,0.235,0.85],
+           where:"west wing, rooms 407-426",unsure:true,
+           note:"JH423. The 2007 plan numbers this room 423 and calls it Media Rm, so the box may need nudging."},
+          {label:"Classroom 414 / Library Classroom",rect:[0.265,0.62,0.41,0.85],
+           where:"west wing, rooms 407-426",unsure:true,
+           note:"JH414. The 2007 plan calls room 414 the Instruction Lab."},
+          {label:"Library Staff Offices",rect:[0.008,0.85,0.41,0.975],where:"west wing, rooms 407-426"},
+          {label:"Collaborative Rooms 401-403",rect:[0.41,0.80,0.645,0.975],where:"centre, south of the rotunda"}]},
+
+ {n:5,plan:"floor05.png",name:"Shelves JZ6045 \u2013 Z",sign:["JZ 6045","Z 9999"],
+  signLabel:"JZ6045 \u2013 Z",blurb:"Meeting room 513, seminar room 514, collaborative 501-503",
+  stacks:[
+   {id:"NE",label:"North East Wing",room:"515",where:"north east wing",short:"East / north",
+    rects:[NE],start:"JZ 6045",range:"JZ6045 \u2013 PZ",unsure:true,
+    note:"Assigned by elimination: the two photographed wall signs name the other wings, so the rest of the floor's range sits here. Its own wing sign has not been photographed."},
+   {id:"SE",label:"East Wing, rooms 516-518",room:"516-518",where:"east wing",short:"East wing",
+    rects:[SE],start:"Q",range:"Q \u2013 S",holds:["Oversized Books"]},
+   {id:"SW",label:"West Wing, rooms 506-513",room:"506-513",where:"west wing",short:"West wing",
+    rects:[SW],start:"T",range:"T \u2013 Z"},
+   {id:"C",label:"Central Shelves",where:"",short:"\u2014",rects:[],unsure:true,
+    note:"Not on any wing sign and not identified on the floor plan. Ask at the desk.",
+    holds:["Paperback Book and Media Exchange"]}],
+  places:[{label:"Meeting Room 513",rect:[0.008,0.405,0.075,0.605],where:"west wing, far west end"},
+          {label:"Seminar Room 514",rect:CTR_N,where:"west wing, north end"},
+          {label:"Collaborative Rooms 501-503",rect:[0.41,0.80,0.645,0.975],where:"centre, south of the rotunda"}]},
+
+ {n:6,plan:"floor06.png",name:"Rotunda Level",blurb:"Haig Room, Terrace, Piano Room",stacks:[],
+  places:[{label:"6th Floor Rotunda",rect:null},{label:"Haig Room",rect:null},
+          {label:"Terrace",rect:[0.655,0.02,0.995,0.16],where:"north side, east end"},
+          {label:"Piano Room",rect:null}]}
+];
+/* not in this building */
+const OFFSITE=[{label:"Archives &amp; Special Collections",
+  note:"Cullum Hall, across Thayer Road. Contact a librarian for directions. (The older directory still lists Bartlett Hall North.)"}];
+
+const EXAMPLES=["E181 .W47","CT275","DS557","HD30.28","PN1995","PR6023","QA76.73","U21","Atlases","Howitzers"];
+
+/* A call number alone is ambiguous once a title sits in a named collection,
+   so a location can be supplied by picker or by ?loc= from Scout. */
+const COLLECTIONS=[
+ {id:"main",label:"Main circulating stacks"},
+ {id:"dept",label:"Departmental \u2014 Law, English, GEO, Math, History",floor:2,zone:"DEPT",
+  match:["dept"],
+  note:"Departmental libraries moved to the 2nd floor compact shelving. Scout shows these as \u201cDept \u2026 - Jefferson 2nd Floor\u201d."},
+ {id:"reserves",label:"Course Reserves",floor:2,zone:"NE",match:["reserve"]},
+ {id:"ref",label:"Reference",floor:2,zone:"C",match:["reference"]},
+ {id:"gov",label:"Gov Docs / Periodicals",floor:2,zone:"SE",match:["gov","period","journal","serial"]},
+ {id:"over",label:"Oversized",floor:5,zone:"SE",match:["oversiz","folio"]}
+];
+const NOTICES=[{floors:[4],text:"Floor 4 is under construction for the new Writing Center. Some runs have shifted; check with the desk."}];
+let collection="main";
+function collFromLoc(loc){
+  const t=String(loc||"").toLowerCase();
+  for(const c of COLLECTIONS) if(c.match&&c.match.some(m=>t.includes(m))) return c.id;
+  return "main";
+}
+
+/* floors in shelf order, from the lift-lobby directory */
+const FSEQ=FLOORS.filter(f=>f.sign);
+const LAST_CALL=FSEQ[FSEQ.length-1].sign[1];
+
+/* ---------- LC call numbers ---------- */
+function lcKey(raw){
+  if(!raw) return null;
+  const s=String(raw).toUpperCase().replace(/\s+/g," ").trim();
+  const m=s.match(/^([A-Z]{1,3})\s*([0-9]+(?:\.[0-9]+)?)?(.*)$/); if(!m) return null;
+  const cutters=[],re=/\.?\s*([A-Z])\s*([0-9]+)/g,rest=m[3]||""; let c;
+  while((c=re.exec(rest))&&cutters.length<3) cutters.push([c[1],parseFloat("0."+c[2])]);
+  return {letters:m[1],num:m[2]?parseFloat(m[2]):0,cutters,raw:s};
+}
+function lcCmp(a,b){
+  if(a.letters!==b.letters) return a.letters<b.letters?-1:1;
+  if(a.num!==b.num) return a.num<b.num?-1:1;
+  const n=Math.max(a.cutters.length,b.cutters.length);
+  for(let i=0;i<n;i++){const x=a.cutters[i],y=b.cutters[i];
+    if(!x) return -1; if(!y) return 1;
+    if(x[0]!==y[0]) return x[0]<y[0]?-1:1;
+    if(x[1]!==y[1]) return x[1]<y[1]?-1:1;}
+  return 0;
+}
+const isCall=s=>/^\s*[A-Za-z]{1,3}\s*[0-9]?/.test(String(s))&&/^[A-Za-z]{1,3}\s*[0-9]/.test(String(s).trim());
+
+/* ---------- survey store ---------- */
+const SKEY="jh-stackfinder-survey-v2";
+let survey={};
+try{ survey=JSON.parse(localStorage.getItem(SKEY)||"{}")||{}; }catch(e){ survey={}; }
+const saveSurvey=()=>{ try{ localStorage.setItem(SKEY,JSON.stringify(survey)); }catch(e){} };
+const zoneRange=(f,z)=>{ const v=survey[f.n+"/"+z.id]; return v&&v.s&&v.e?v:null; };
+
+/* ---------- lookup ---------- */
+function findByCall(raw){
+  const k=lcKey(raw); if(!k) return null;
+  const c=COLLECTIONS.find(x=>x.id===collection);
+  if(c&&c.floor){
+    const f=FLOORS.find(x=>x.n===c.floor), z=f.stacks.find(x=>x.id===c.zone);
+    return {floor:f,zone:z,key:k,coll:c};
+  }
+  if(lcCmp(k,lcKey(FSEQ[0].sign[0]))<0) return {miss:"before"};
+  if(lcCmp(k,lcKey(LAST_CALL))>0) return {miss:"after"};
+  let floor=FSEQ[0];
+  for(const f of FSEQ) if(lcCmp(k,lcKey(f.sign[0]))>=0) floor=f;
+  const gap=lcCmp(k,lcKey(floor.sign[1]))>0;
+  let zone=null, stale=false;
+  for(const z of floor.stacks){ const r=zoneRange(floor,z);     // a surveyed run always wins
+    if(r&&lcCmp(k,lcKey(r.s))>=0&&lcCmp(k,lcKey(r.e))<=0){ zone=z; break; } }
+  if(!zone){
+    const keyed=floor.stacks.filter(z=>z.start);
+    if(keyed.length){ for(const z of keyed) if(lcCmp(k,lcKey(z.start))>=0) zone=z; }
+    else stale=floor.stacks.some(z=>z.former);
+  }
+  return {floor,zone,key:k,gap,stale};
+}
+const strip=s=>String(s).replace(/&amp;/g,"&").toLowerCase();
+/* Short input is ambiguous: "DVD" is a collection, "PR" is a class of books,
+   and "pr" used to match "present" inside Howitzers. Precedence, in run():
+   a whole-word name match, then a class letter, then a loose name match.
+   Whole words compare with a trailing "s" ignored, so DVD finds DVDs. */
+const singular=w=>w.endsWith("s")?w.slice(0,-1):w;
+function exactWord(label,q){
+  const qs=singular(q);
+  return strip(label).split(/[^a-z0-9]+/).some(w=>w&&singular(w)===qs);
+}
+function nameHit(label,q){
+  if(exactWord(label,q)) return true;
+  const t=strip(label);
+  return q.length>=4 ? t.includes(q) : t.startsWith(q);
+}
+const isClassOnly=s=>/^[A-Za-z]{1,3}$/.test(String(s).trim());
+function findByName(raw,exactOnly){
+  const q=String(raw).toLowerCase().trim(); if(q.length<2) return null;
+  const hit=label=>exactOnly?exactWord(label,q):nameHit(label,q);
+  for(const o of OFFSITE) if(strip(o.label).includes(q)||q.includes("archive")||q.includes("special coll"))
+    return {offsite:o};
+  for(const f of FLOORS){
+    for(const z of f.stacks) if(z.holds) for(const h of z.holds)
+      if(hit(h)) return {floor:f,zone:z,hold:h};
+    for(const p of f.places) if(hit(p.label)) return {floor:f,place:p};
+    for(const z of f.stacks) if(hit(z.label)) return {floor:f,zone:z};
+  }
+  if(exactOnly) return null;
+  const al={"gov doc":"government documents","govdoc":"government documents",
+    "periodical":"journals","journal":"journals","microf":"microfilm","dvd":"dvds",
+    "reserve":"course reserves","reference":"reference books","atlas":"atlases",
+    "howitzer":"howitzers","dissertation":"dissertations","oversize":"oversized",
+    "paperback":"paperback","new book":"new books","writing":"mounger","terrace":"terrace",
+    "ring":"class ring","print":"printers","cafe":"cafe","front desk":"front desk"};
+  for(const a in al){
+    if(!q.includes(a)) continue;
+    for(const f of FLOORS){
+      for(const z of f.stacks) if(z.holds) for(const h of z.holds)
+        if(strip(h).includes(al[a])) return {floor:f,zone:z,hold:h};
+      for(const p of f.places) if(strip(p.label).includes(al[a])) return {floor:f,place:p};
+    }
+  }
+  return null;
+}
+
+/* ================================================================
+   Scene
+   ================================================================ */
+const stage=document.getElementById("stage");
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x121419);
+scene.fog=new THREE.Fog(0x121419,130,340);
+const camera=new THREE.PerspectiveCamera(40,1,0.5,900);
+const HOME=new THREE.Vector3(58,78,108);
+camera.position.copy(HOME);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+stage.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true; controls.dampingFactor=.07;
+controls.minDistance=30; controls.maxDistance=330; controls.maxPolarAngle=Math.PI*.495;
+scene.add(new THREE.HemisphereLight(0xbfd4ff,0x121419,.85));
+const kl=new THREE.DirectionalLight(0xffffff,1.05); kl.position.set(60,110,55); scene.add(kl);
+const fl2=new THREE.DirectionalLight(0x8fb0d8,.35); fl2.position.set(-70,40,-60); scene.add(fl2);
+const grid=new THREE.GridHelper(420,70,0x20242e,0x1a1d25); grid.position.y=-1; scene.add(grid);
+const world=new THREE.Group(); scene.add(world);
+
+const u2x=u=>(u-0.5)*PLATE_W, v2z=v=>(v-0.5)*PLATE_D;
+const rectBox=r=>({x:(u2x(r[0])+u2x(r[2]))/2,z:(v2z(r[1])+v2z(r[3]))/2,
+  w:Math.abs(u2x(r[2])-u2x(r[0])),d:Math.abs(v2z(r[3])-v2z(r[1]))});
+
+function textSprite(txt,{size=46,color="#eef1f6",weight=700,bg=null,pad=16}={}){
+  const cv=document.createElement("canvas"),ctx=cv.getContext("2d");
+  const font=weight+" "+size+'px Inter,-apple-system,"Segoe UI",sans-serif';
+  ctx.font=font;
+  const w=Math.ceil(ctx.measureText(txt).width)+pad*2,h=Math.ceil(size*1.55);
+  cv.width=w; cv.height=h;
+  const c=cv.getContext("2d"); c.font=font; c.textBaseline="middle";
+  if(bg){c.fillStyle=bg;c.beginPath(); if(c.roundRect) c.roundRect(0,0,w,h,11); else c.rect(0,0,w,h); c.fill();}
+  c.fillStyle=color; c.fillText(txt,pad,h/2);
+  const tex=new THREE.CanvasTexture(cv); tex.anisotropy=4;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  sp.scale.set(w/h*2.2,2.2,1); return sp;
+}
+
+/* ================================================================
+   Schematic plan layer.
+
+   Drawn from scratch on a canvas, not traced from the architectural set, so
+   it carries nothing that isn't visible to anyone walking in: the two
+   wings, the central spine, the rotunda, the lifts and the shelf areas.
+   No mechanical, electrical or telecom spaces, no shafts, no room walls.
+   This is what gets published; the CAD textures stay off the internet.
+
+   It is used automatically whenever floorNN.png is absent.
+   ================================================================ */
+const SCHEMA={
+  west:[0.000,0.400,0.415,0.985],   nwBay:[0.205,0.165,0.415,0.410],
+  spine:[0.415,0.400,0.655,0.985],  nBay:[0.415,0.165,0.655,0.410],
+  east:[0.650,0.015,1.000,0.985],
+  rotunda:[0.525,0.520,0.085],      eastCore:[0.750,0.405,0.910,0.605]
+};
+function schematicTexture(f){
+  const W=1200, H=Math.round(W/PLAN_ASPECT);
+  const cv=document.createElement("canvas"); cv.width=W; cv.height=H;
+  const g=cv.getContext("2d");
+  const X=u=>u*W, Y=v=>v*H;
+  const box=(r,fill,stroke,lw)=>{
+    g.lineWidth=lw||3;
+    if(fill){ g.fillStyle=fill; g.fillRect(X(r[0]),Y(r[1]),X(r[2])-X(r[0]),Y(r[3])-Y(r[1])); }
+    if(stroke){ g.strokeStyle=stroke; g.strokeRect(X(r[0]),Y(r[1]),X(r[2])-X(r[0]),Y(r[3])-Y(r[1])); }
+  };
+  const label=(t,u,v,size,col)=>{
+    g.fillStyle=col||"rgba(255,255,255,.5)";
+    g.font="600 "+(size||20)+'px Inter,-apple-system,"Segoe UI",sans-serif';
+    g.textAlign="center"; g.textBaseline="middle";
+    g.fillText(t,X(u),Y(v));
+  };
+  const shell="rgba(255,255,255,.55)", soft="rgba(255,255,255,.055)";
+  [SCHEMA.west,SCHEMA.nwBay,SCHEMA.spine,SCHEMA.nBay,SCHEMA.east]
+    .forEach(r=>box(r,soft,shell,3));
+
+  const [rx,ry,rr]=SCHEMA.rotunda;                       // rotunda and its stair
+  g.strokeStyle=shell; g.lineWidth=3;
+  g.beginPath(); g.arc(X(rx),Y(ry),rr*W,0,Math.PI*2); g.stroke();
+  g.beginPath(); g.arc(X(rx),Y(ry),rr*W*0.55,0,Math.PI*2); g.stroke();
+  label("ROTUNDA",rx,ry+0.145,17);
+
+  box(SCHEMA.eastCore,"rgba(255,255,255,.04)","rgba(255,255,255,.35)",2);
+  label("STAIR",(SCHEMA.eastCore[0]+SCHEMA.eastCore[2])/2,
+                (SCHEMA.eastCore[1]+SCHEMA.eastCore[3])/2,15,"rgba(255,255,255,.35)");
+
+  box(ELEV,"rgba(51,160,201,.22)","rgba(120,205,235,.75)",3);   // the lifts
+  g.textAlign="right";
+  label("LIFTS",ELEV[0]-0.012,(ELEV[1]+ELEV[3])/2,16,"rgba(150,215,240,.85)");
+  g.textAlign="center";
+
+  (f.stacks||[]).forEach(z=>(z.rects||[]).forEach(r=>{        // shelf areas
+    g.setLineDash([9,7]);
+    box(r,"rgba(215,181,109,.07)","rgba(215,181,109,.5)",2);
+    g.setLineDash([]);
+  }));
+  label("EAST WING",0.825,0.075,22,"rgba(255,255,255,.4)");
+  label("WEST WING",0.100,0.455,22,"rgba(255,255,255,.4)");
+
+  // the main entrance, on the south face: every set of directions starts here
+  const ex=0.535, ey=SCHEMA.spine[3];
+  g.strokeStyle="rgba(215,181,109,.8)"; g.lineWidth=6;           // the doorway
+  g.beginPath(); g.moveTo(X(ex-0.038),Y(ey)); g.lineTo(X(ex+0.038),Y(ey)); g.stroke();
+  g.lineWidth=2;                                                  // arrow pointing in
+  g.beginPath(); g.moveTo(X(ex),Y(ey-0.012)); g.lineTo(X(ex),Y(ey-0.055)); g.stroke();
+  g.beginPath(); g.moveTo(X(ex),Y(ey-0.070)); g.lineTo(X(ex-0.012),Y(ey-0.048));
+  g.lineTo(X(ex+0.012),Y(ey-0.048)); g.closePath();
+  g.fillStyle="rgba(215,181,109,.85)"; g.fill();
+  label("MAIN ENTRANCE",ex,ey-0.098,15,"rgba(215,181,109,.8)");
+
+  g.strokeStyle="rgba(215,181,109,.8)"; g.fillStyle="rgba(215,181,109,.9)";  // north arrow
+  g.lineWidth=3; g.beginPath();
+  g.moveTo(X(0.06),Y(0.20)); g.lineTo(X(0.06),Y(0.05)); g.stroke();
+  g.beginPath(); g.moveTo(X(0.06),Y(0.03)); g.lineTo(X(0.045),Y(0.095));
+  g.lineTo(X(0.075),Y(0.095)); g.closePath(); g.fill();
+  label("N",0.06,0.245,22,"rgba(215,181,109,.9)");
+
+  const tex=new THREE.CanvasTexture(cv);
+  tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8;
+  return tex;
+}
+
+/* ?schematic=1 previews the public build on a machine that has the CAD
+   textures sitting next to it. Without them the fallback does the same. */
+const FORCE_SCHEMATIC=new URLSearchParams(location.search).get("schematic")==="1"
+  ||(location.hash||"").toLowerCase()==="#schematic";
+
+const SLAB_T=0.5, ZONE_H=1.3;
+const recs=[], zoneMeshes=[];
+const loader=new THREE.TextureLoader();
+let pending=FLOORS.length;
+const doneLoad=()=>{ if(--pending===0) document.getElementById("load").style.display="none"; };
+
+FLOORS.forEach(f=>{
+  const g=new THREE.Group();
+  const slab=new THREE.Mesh(new THREE.BoxGeometry(PLATE_W,SLAB_T,PLATE_D),
+    new THREE.MeshStandardMaterial({color:0x252b35,roughness:.95,transparent:true,opacity:1}));
+  slab.position.y=-SLAB_T/2; g.add(slab);
+  const planMat=new THREE.MeshBasicMaterial({transparent:true,opacity:.92,depthWrite:false});
+  const plane=new THREE.Mesh(new THREE.PlaneGeometry(PLATE_W,PLATE_D),planMat);
+  plane.rotation.x=-Math.PI/2; plane.position.y=.02; g.add(plane);
+  const useSchematic=()=>{ planMat.map=schematicTexture(f); planMat.needsUpdate=true; doneLoad(); };
+  if(FORCE_SCHEMATIC) useSchematic();
+  else loader.load(f.plan,t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
+    planMat.map=t;planMat.needsUpdate=true;doneLoad();},undefined,useSchematic);
+
+  const rec={floor:f,group:g,slab,planMat,zones:[],places:[],baseY:0};
+  f.stacks.forEach(z=>{
+    const meshes=(z.rects||[]).map(r=>{
+      const b=rectBox(r);
+      const m=new THREE.Mesh(new THREE.BoxGeometry(b.w,ZONE_H,b.d),
+        new THREE.MeshStandardMaterial({color:0x6b798d,roughness:.75,transparent:true,opacity:.55}));
+      m.position.set(b.x,ZONE_H/2+.05,b.z); m.userData={floor:f,zone:z,rec};
+      g.add(m); zoneMeshes.push(m); return m;
+    });
+    rec.zones.push({zone:z,meshes});
+  });
+  f.places.forEach(p=>{ if(!p.rect) return;
+    const b=rectBox(p.rect);
+    const m=new THREE.Mesh(new THREE.BoxGeometry(b.w,.7,b.d),
+      new THREE.MeshStandardMaterial({color:0x3f6f85,roughness:.8,transparent:true,opacity:.35}));
+    m.position.set(b.x,.4,b.z); m.userData={floor:f,place:p,rec};
+    g.add(m); rec.places.push({place:p,mesh:m});
+  });
+  const eb=rectBox(ELEV);
+  const el=new THREE.Mesh(new THREE.BoxGeometry(eb.w,ZONE_H+.6,eb.d),
+    new THREE.MeshStandardMaterial({color:0x33a0c9,roughness:.5,transparent:true,opacity:.6}));
+  el.position.set(eb.x,(ZONE_H+.6)/2,eb.z); g.add(el);
+  rec.elev=new THREE.Vector3(eb.x,0,eb.z);
+
+  const l1=textSprite("FLOOR "+f.n,{size:54,color:"#d7b56d",bg:"rgba(14,16,20,.88)"});
+  l1.position.set(-PLATE_W/2-5.5,2.2,0); l1.scale.multiplyScalar(2.3); g.add(l1);
+  const l2=textSprite(f.name.replace(/&amp;/g,"&"),{size:40,color:"#aab3c2",bg:"rgba(14,16,20,.8)"});
+  l2.position.set(-PLATE_W/2-5.5,-1.6,0); l2.scale.multiplyScalar(1.7); g.add(l2);
+  rec.labels=[l1,l2];
+  world.add(g); recs.push(rec);
+});
+
+const shaft=new THREE.Line(new THREE.BufferGeometry().setFromPoints(
+  [new THREE.Vector3(recs[0].elev.x,0,recs[0].elev.z),new THREE.Vector3(recs[0].elev.x,1,recs[0].elev.z)]),
+  new THREE.LineDashedMaterial({color:0x33a0c9,dashSize:1.4,gapSize:1,transparent:true,opacity:.6}));
+shaft.computeLineDistances(); world.add(shaft);
+
+let routeLine=null, exploded=true, expT=1, plansOn=true, surveyOn=false, kioskOn=false, active=null;
+function layout(t){
+  const gap=7+t*12;
+  recs.forEach((r,i)=>{ r.baseY=i*gap; r.group.position.y=r.baseY; });
+  const top=recs[recs.length-1].baseY;
+  shaft.scale.y=top+4; controls.target.set(0,top*.45+3,0);
+}
+layout(1);
+
+function paint(){
+  const F=active?active.floor:null;
+  recs.forEach(r=>{
+    const on=!F||r.floor===F;
+    r.slab.material.opacity=on?1:.22;
+    r.planMat.opacity=plansOn?(on?.95:.14):0;
+    r.labels.forEach(l=>l.material.opacity=on?1:.22);
+    r.zones.forEach(zz=>{
+      const tgt=active&&active.zone===zz.zone&&r.floor===F;
+      const whole=on&&F&&active&&active.key&&!active.zone&&!!zz.zone.former;
+      const sv=!!zoneRange(r.floor,zz.zone);
+      let col=0x6b798d,op=.45;
+      if(tgt){col=0xd7b56d;op=.95;}
+      else if(whole){col=0xb79a5f;op=.72;}
+      else if(!on){col=0x4a515e;op=.1;}
+      if(surveyOn&&!tgt){col=sv?0x4e9a6b:0x8a5a3a;op=on?.6:.12;}
+      zz.meshes.forEach(m=>{ m.material.color.setHex(col); m.material.opacity=op; });
+    });
+    r.places.forEach(pp=>{
+      const tgt=active&&active.place===pp.place&&r.floor===F;
+      pp.mesh.material.color.setHex(tgt?0x5fd4c4:0x3f6f85);
+      pp.mesh.material.opacity=tgt?.85:(on?.3:.07);
+    });
+  });
+}
+const clearRoute=()=>{ if(routeLine){world.remove(routeLine);routeLine.geometry.dispose();routeLine=null;} };
+function drawRoute(rec,t){
+  clearRoute();
+  const y=ZONE_H+.9+rec.baseY;
+  routeLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(rec.elev.x,y,rec.elev.z),
+    new THREE.Vector3(rec.elev.x,y,t.z),
+    new THREE.Vector3(t.x,y,t.z)]),
+    new THREE.LineBasicMaterial({color:0xffe6a8}));
+  world.add(routeLine);
+}
+let fly=null;
+function flyTo(pt,dist){
+  const d=dist||62,dir=new THREE.Vector3(.6,.62,.78).normalize();
+  fly={t:0,fromP:camera.position.clone(),toP:pt.clone().add(dir.multiplyScalar(d)),
+       fromT:controls.target.clone(),toT:pt.clone()};
+}
+function targetOf(rec,hit){
+  if(hit.zone){ const z=rec.zones.find(z=>z.zone===hit.zone);
+    return z&&z.meshes.length?z.meshes[0].position:null; }
+  if(hit.place&&hit.place.rect){ const p=rec.places.find(p=>p.place===hit.place); return p?p.mesh.position:null; }
+  return null;
+}
+function focus(hit){
+  active=hit; paint();
+  const rec=recs.find(r=>r.floor===hit.floor);
+  if(!rec){ clearRoute(); return; }
+  const tgt=targetOf(rec,hit);
+  if(tgt){ drawRoute(rec,tgt); flyTo(tgt.clone().setY(tgt.y+rec.baseY), kioskOn?78:62); }
+  else { clearRoute(); flyTo(new THREE.Vector3(0,rec.baseY+2,0),88); }
+}
+
+/* ================================================================
+   UI
+   ================================================================ */
+const $=id=>document.getElementById(id);
+const dec=s=>String(s).replace(/&amp;/g,"&");
+(function buildColl(){
+  const sel=$("coll"); const bar=$("kColl");
+  COLLECTIONS.forEach(c=>{
+    const o=document.createElement("option"); o.value=c.id; o.textContent=dec(c.label); sel.appendChild(o);
+    const b=document.createElement("button"); b.className="cbtn"; b.dataset.c=c.id;
+    b.textContent=dec(c.label).split(" \u2014 ")[0];
+    b.onclick=()=>{ setColl(c.id); if($("kq").value.trim()) run(); };
+    bar.appendChild(b);
+  });
+  sel.onchange=()=>{ setColl(sel.value); if($("q").value.trim()) run(); };
+})();
+function setColl(id){
+  collection=id; $("coll").value=id;
+  document.querySelectorAll("#kColl .cbtn").forEach(b=>b.classList.toggle("on",b.dataset.c===id));
+}
+setColl("main");
+EXAMPLES.forEach(e=>{const b=document.createElement("button");
+  b.className="chip"; b.textContent=e; b.onclick=()=>{$("q").value=e;run(e);};
+  $("chips").appendChild(b);});
+
+function stepsFor(floor,zone,place,what){
+  const s=["Come in the <b>main entrance on the south side</b> and take the passenger lifts, just west of the rotunda."];
+  s.push("Go up to <b>floor "+floor.n+"</b>.");
+  if(zone){
+    if(zone.where) s.push("Leave the lifts and cross to the <b>"+zone.where+"</b>"+(zone.room?" (rooms "+zone.room+")":"")+".");
+    else s.push("This one is not on a wing sign, so ask at the desk on that floor.");
+    s.push(zone.start?"Follow the range signs to <b>"+what+"</b>.":"Look for <b>"+what+"</b> on those shelves.");
+  } else if(!place){
+    s.push("Shelving runs through the areas lit on the model. Follow the range signs at the end of each run until you reach <b>"+what+"</b>.");
+  } else if(place.where){ s.push("It is in the <b>"+place.where+"</b>.");
+  } else { s.push("Check the posted directory on that floor, or ask at the desk. This one is not mapped yet."); }
+  return s;
+}
+
+function run(val){
+  const raw=(val!==undefined?val:(kioskOn?$("kq").value:$("q").value)).trim();
+  $("q").value=raw; $("kq").value=raw;
+  $("result").classList.remove("on"); $("msg").classList.remove("on");
+  $("kCard").classList.remove("on"); $("kErr").classList.remove("on");
+  if(!raw){ active=null; clearRoute(); paint(); return; }
+
+  if(!isCall(raw)){
+    let n=findByName(raw,true);
+    if(!n && isClassOnly(raw)){
+      const h=findByCall(raw.toUpperCase());
+      if(h&&h.floor){ h.classOnly=true; return showCall(h); }
+    }
+    if(!n) n=findByName(raw);
+    if(!n) return fail("Nothing in the directory matches “"+raw+"”. Try a call number from the catalogue record, or a collection name such as Atlases, Howitzers or Course Reserves.");
+    if(n.offsite){
+      show({title:dec(n.offsite.label),sub:"Not in Jefferson Hall",floor:"—",area:"Bartlett Hall North",
+        where:"Bartlett Hall North, 4th floor",range:"",
+        steps:["This collection is not in the library building.",dec(n.offsite.note)],flags:[]});
+      active=null; clearRoute(); paint(); return;
+    }
+    const lbl=n.hold?dec(n.hold):dec(n.place?n.place.label:n.zone.label);
+    show({title:lbl, sub:"Floor "+n.floor.n+" · "+dec(n.floor.name),floor:n.floor.n,
+      area:n.zone?n.zone.short:(n.place&&n.place.where?"mapped":"—"),
+      where:n.zone?n.zone.where:(n.place&&n.place.where?n.place.where:""),
+      range:n.zone&&n.zone.range?"shelves "+n.zone.range:"",
+      steps:stepsFor(n.floor,n.zone,n.place,lbl),
+      flags:((n.zone&&n.zone.unsure)||(n.place&&n.place.unsure)
+        ?[(n.place&&n.place.note)||"This position is inferred from the floor plan and not yet confirmed on site."]:[])
+        .concat(NOTICES.filter(x=>x.floors.includes(n.floor.n)).map(x=>x.text))});
+    focus({floor:n.floor,place:n.place,zone:n.zone});
+    return;
+  }
+
+  return showCall(findByCall(raw));
+}
+function showCall(hit){
+  if(!hit||hit.miss) return fail(hit&&hit.miss==="before"
+    ? "That call number sorts before the start of the circulating collection (A, floor 3). Check the class letters."
+    : "That call number sorts past the end of the circulating collection (Z, floor 5). Check the class letters.");
+  const flags=[];
+  if(hit.stale) flags.push(STALE_WINGS);
+  if(hit.zone&&hit.zone.note) flags.push(hit.zone.note);
+  if(hit.gap) flags.push(GAPNOTE);
+  if(hit.coll&&hit.coll.note) flags.push(hit.coll.note);
+  if(hit.classOnly) flags.push("That is a class letter rather than a full call number. This is where class "+hit.key.raw+" begins; add the number for a closer answer.");
+  NOTICES.forEach(n=>{ if(n.floors.includes(hit.floor.n)) flags.push(n.text); });
+  const sv=hit.zone?zoneRange(hit.floor,hit.zone):null;
+  show({title:hit.key.raw,
+    sub:"Floor "+hit.floor.n+(hit.zone?" · "+hit.zone.label+(hit.zone.room?" · room "+hit.zone.room:"")
+        :" · shelves "+dec(hit.floor.signLabel)),
+    floor:hit.floor.n, area:hit.zone?hit.zone.short:"whole floor",
+    where:hit.zone?hit.zone.where:"shelving on floor "+hit.floor.n,
+    range:sv?("surveyed "+sv.s+" – "+sv.e)
+      :(hit.zone&&hit.zone.range?"posted "+hit.zone.range:"posted "+dec(hit.floor.signLabel)),
+    steps:stepsFor(hit.floor,hit.zone,null,hit.key.raw), flags});
+  focus(hit);
+}
+function show(o){
+  $("rCall").textContent=o.title; $("rZone").textContent=o.sub;
+  $("rFloor").textContent=o.floor; $("rArea").textContent=o.area;
+  $("rSteps").innerHTML=o.steps.map(s=>"<li>"+s+"</li>").join("");
+  $("rFlag").style.display=o.flags.length?"block":"none";
+  $("rFlag").innerHTML=o.flags.join("<br>");
+  $("result").classList.add("on");
+  $("kQ").textContent=o.title; $("kFloorBig").textContent=o.floor;
+  $("kWhere").innerHTML=o.where?o.where.charAt(0).toUpperCase()+o.where.slice(1):o.sub;
+  $("kRange").textContent=o.range;
+  $("kSteps").innerHTML=o.steps.concat(o.flags.length?["<i>"+o.flags.join(" ")+"</i>"]:[])
+    .map(s=>"<li>"+s+"</li>").join("");
+  $("kCard").classList.add("on");
+}
+function fail(t){
+  $("msg").classList.add("on"); $("msg").textContent=t;
+  $("kErr").classList.add("on"); $("kErr").textContent=t;
+  active=null; clearRoute(); paint();
+}
+$("goBtn").onclick=()=>run();
+$("q").addEventListener("keydown",e=>{ if(e.key==="Enter") run(); });
+$("kFind").onclick=()=>run();
+$("kq").addEventListener("keydown",e=>{ if(e.key==="Enter") run(); });
+
+/* legend */
+FLOORS.slice().reverse().forEach(f=>{
+  const d=document.createElement("div"); d.className="fl";
+  const h=document.createElement("div"); h.className="fh";
+  const lbl=f.signLabel?dec(f.signLabel):"";
+  h.innerHTML='<div class="num">'+f.n+'</div><div><div class="nm">'+dec(f.name)+
+    '</div><div class="sub">'+dec(f.blurb)+'</div></div>'+(lbl?'<div class="rng">'+lbl+'</div>':'');
+  h.onclick=()=>{const rec=recs.find(r=>r.floor===f);
+    active={floor:f}; paint(); clearRoute(); flyTo(new THREE.Vector3(0,rec.baseY+2,0),88);};
+  d.appendChild(h);
+  const ul=document.createElement("ul"); ul.className="zl";
+  f.stacks.forEach(z=>{ const li=document.createElement("li"); li.dataset.k=f.n+"/"+z.id; ul.appendChild(li); });
+  f.places.forEach(p=>{ const li=document.createElement("li");
+    li.innerHTML='<span>'+p.label+'</span>'+(p.rect?'<span class="r">'+(p.where||"")+'</span>':'<span class="u">not mapped</span>');
+    li.onclick=()=>focus({floor:f,place:p}); ul.appendChild(li); });
+  d.appendChild(ul); $("legend").appendChild(d);
+});
+OFFSITE.forEach(o=>{
+  const d=document.createElement("div"); d.className="fl";
+  d.innerHTML='<div class="fh"><div class="num">&bull;</div><div><div class="nm">'+dec(o.label)+
+    '</div><div class="sub">'+dec(o.note)+'</div></div></div>';
+  $("legend").appendChild(d);
+});
+function refreshLegend(){
+  FLOORS.forEach(f=>f.stacks.forEach(z=>{
+    const li=document.querySelector('[data-k="'+f.n+"/"+z.id+'"]'); if(!li) return;
+    const r=zoneRange(f,z);
+    const right=r?r.s+" – "+r.e
+      :(z.range?z.range:(z.former?"was "+z.former:(z.holds?z.holds.length+" collections":"")));
+    li.innerHTML='<span class="r">'+z.label+(z.room?" · "+z.room:"")+'</span>'+
+      '<span class="'+(r?"r":(z.range?"r":"u"))+'">'+right+'</span>';
+    li.onclick=()=>{ focus({floor:f,zone:z}); if(surveyOn) loadSurveyFields(f,z); };
+  }));
+}
+refreshLegend();
+
+/* survey */
+let svTarget=null;
+function loadSurveyFields(f,z){
+  svTarget={f,z};
+  $("svTitle").textContent="Survey: floor "+f.n+" · "+z.label+(z.room?" (room "+z.room+")":"");
+  const r=zoneRange(f,z); $("svStart").value=r?r.s:(z.start||""); $("svEnd").value=r?r.e:"";
+}
+$("svSave").onclick=()=>{
+  if(!svTarget){ $("svHint").textContent="Pick a shelf run on the model or in the list first."; return; }
+  const s=$("svStart").value.trim(), e=$("svEnd").value.trim();
+  if(!isCall(s)||!isCall(e)){ $("svHint").textContent="Both boxes need a call number, e.g. E181 and F229."; return; }
+  if(lcCmp(lcKey(s),lcKey(e))>0){ $("svHint").textContent="The first call number sorts after the last. Swap them."; return; }
+  survey[svTarget.f.n+"/"+svTarget.z.id]={s,e}; saveSurvey(); refreshLegend(); paint();
+  $("svHint").textContent="Saved. Pick the next run.";
+};
+$("svClear").onclick=()=>{ if(!svTarget) return;
+  delete survey[svTarget.f.n+"/"+svTarget.z.id]; saveSurvey(); refreshLegend(); paint();
+  $("svStart").value=""; $("svEnd").value=""; $("svHint").textContent="Cleared."; };
+$("svExport").onclick=()=>{
+  const out=FLOORS.filter(f=>f.stacks.length).map(f=>({floor:f.n,
+    areas:f.stacks.map(z=>{const r=zoneRange(f,z);
+      return {id:z.id,room:z.room||null,where:z.where,posted:z.range||null,
+              start:r?r.s:null,end:r?r.e:null};})}));
+  const ta=$("svOut"); ta.value=JSON.stringify(out,null,2); ta.classList.add("on"); ta.select();
+};
+
+/* kiosk keypad */
+const PAD=[["A","B","C","D","E","F","G","H","I"],["J","K","L","M","N","O","P","Q","R"],
+           ["S","T","U","V","W","X","Y","Z","."],["1","2","3","4","5","6","7","8","9"]];
+function buildPad(){
+  const p=$("kPad"); p.innerHTML="";
+  PAD.forEach(row=>{ const d=document.createElement("div"); d.className="kr";
+    row.forEach(ch=>{ const b=document.createElement("button"); b.textContent=ch;
+      b.onclick=()=>{ $("kq").value+=ch; }; d.appendChild(b); });
+    p.appendChild(d); });
+  const last=document.createElement("div"); last.className="kr";
+  [["0",()=>$("kq").value+="0"],["space",()=>$("kq").value+=" "],
+   ["⌫",()=>$("kq").value=$("kq").value.slice(0,-1)],
+   ["clear",()=>{$("kq").value="";}],["Find",()=>run()]].forEach(([t,fn])=>{
+    const b=document.createElement("button"); b.textContent=t;
+    if(t.length>1) b.className="wide"; b.onclick=fn; last.appendChild(b); });
+  p.appendChild(last);
+}
+buildPad();
+
+let idle=null;
+function bumpIdle(){
+  if(!kioskOn) return;
+  clearTimeout(idle);
+  idle=setTimeout(()=>{ $("kq").value=""; run(""); resetView(); },120000);
+}
+["pointerdown","keydown","wheel"].forEach(ev=>document.addEventListener(ev,bumpIdle,{passive:true}));
+function resetView(){
+  active=null; clearRoute(); paint();
+  fly={t:0,fromP:camera.position.clone(),toP:HOME.clone(),fromT:controls.target.clone(),
+       toT:new THREE.Vector3(0,recs[recs.length-1].baseY*.45+3,0)};
+}
+$("kReset").onclick=()=>{ $("kq").value=""; run(""); resetView(); };
+
+$("tExp").onclick=()=>{ exploded=!exploded; $("tExp").classList.toggle("active",exploded);
+  $("tExp").textContent=exploded?"Exploded":"Stacked"; };
+$("tPlans").onclick=()=>{ plansOn=!plansOn; $("tPlans").textContent=plansOn?"Hide plans":"Show plans";
+  $("tPlans").classList.toggle("active",!plansOn); paint(); };
+$("tSurvey").onclick=()=>{ surveyOn=!surveyOn; $("tSurvey").classList.toggle("active",surveyOn);
+  $("survey").classList.toggle("on",surveyOn);
+  $("foot").textContent=surveyOn?"Survey mode: green = range recorded, amber = still blank"
+    :"Drag to orbit · scroll to zoom · click a shelf run for details"; paint(); };
+function setKiosk(on,locked){
+  kioskOn=on; document.body.classList.toggle("kiosk",on);
+  document.body.classList.toggle("locked",!!locked);
+  $("tKiosk").classList.toggle("active",on);
+  $("tKiosk").textContent=on?"Exit kiosk":"Kiosk mode";
+  if(on){ surveyOn=false; $("tSurvey").classList.remove("active"); $("survey").classList.remove("on"); paint(); bumpIdle(); }
+  resize();
+}
+$("tKiosk").onclick=()=>setKiosk(!kioskOn);
+$("tReset").onclick=resetView;
+
+/* hover + click */
+const ray=new THREE.Raycaster(), ptr=new THREE.Vector2();
+let hovered=null;
+renderer.domElement.addEventListener("pointermove",e=>{
+  const r=renderer.domElement.getBoundingClientRect();
+  ptr.x=((e.clientX-r.left)/r.width)*2-1; ptr.y=-((e.clientY-r.top)/r.height)*2+1;
+  ray.setFromCamera(ptr,camera);
+  const hits=ray.intersectObjects(zoneMeshes,false), tip=$("tip");
+  if(hits.length){
+    const u=hits[0].object.userData; hovered=u;
+    const rr=zoneRange(u.floor,u.zone);
+    const detail=rr?("surveyed "+rr.s+" – "+rr.e)
+      :(u.zone.range?"posted "+u.zone.range
+        :(u.zone.former?"previously "+u.zone.former+" — not surveyed"
+          :(u.zone.holds?u.zone.holds.map(dec).join("; "):"not surveyed")));
+    tip.style.display="block";
+    tip.style.left=Math.min(e.clientX-r.left+14,r.width-250)+"px";
+    tip.style.top=(e.clientY-r.top+14)+"px";
+    tip.innerHTML='<div class="t">Floor '+u.floor.n+" · "+u.zone.label+
+      (u.zone.room?" ("+u.zone.room+")":"")+'</div><div class="s">'+detail+'</div>';
+    renderer.domElement.style.cursor="pointer";
+  } else { hovered=null; tip.style.display="none"; renderer.domElement.style.cursor="grab"; }
+});
+renderer.domElement.addEventListener("pointerdown",()=>{
+  if(!hovered) return;
+  focus({floor:hovered.floor,zone:hovered.zone});
+  if(surveyOn) loadSurveyFields(hovered.floor,hovered.zone);
+});
+
+/* compass rose: north is -Z */
+const roseG=$("roseG"), pA=new THREE.Vector3(), pB=new THREE.Vector3();
+function updateRose(){
+  pA.copy(controls.target).project(camera);
+  pB.copy(controls.target).add(new THREE.Vector3(0,0,-10)).project(camera);
+  roseG.setAttribute("transform","rotate("+(Math.atan2(pB.x-pA.x,pB.y-pA.y)*180/Math.PI).toFixed(1)+" 33 33)");
+}
+
+function resize(){ const w=stage.clientWidth,h=stage.clientHeight; if(!w||!h) return;
+  renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(stage); resize();
+const clock=new THREE.Clock();
+function tick(){
+  const dt=Math.min(clock.getDelta(),.05), t=exploded?1:0;
+  if(Math.abs(expT-t)>.001){
+    expT+=(t-expT)*Math.min(1,dt*5); layout(expT);
+    if(active&&routeLine){
+      const rec=recs.find(r=>r.floor===active.floor);
+      const tg=rec?targetOf(rec,active):null;
+      if(tg) drawRoute(rec,tg);
+    }
+  }
+  if(fly){ fly.t=Math.min(1,fly.t+dt*1.6); const e=1-Math.pow(1-fly.t,3);
+    camera.position.lerpVectors(fly.fromP,fly.toP,e);
+    controls.target.lerpVectors(fly.fromT,fly.toT,e);
+    if(fly.t>=1) fly=null; }
+  controls.update(); updateRose(); renderer.render(scene,camera);
+  requestAnimationFrame(tick);
+}
+
+(function start(){
+  const p=new URLSearchParams(location.search);
+  const hash=(location.hash||"").replace("#","").toLowerCase();
+  if(p.get("kiosk")==="1"||hash==="kiosk") setKiosk(true,p.get("unlock")!=="1");
+  const loc=p.get("loc")||p.get("location");
+  if(loc) setColl(collFromLoc(loc));
+  const cn=p.get("cn")||p.get("q")||p.get("callnumber");
+  paint(); tick();
+  if(cn) run(cn); else if(!kioskOn) $("q").focus();
+})();
+
+</script>
+</body>
+</html>
