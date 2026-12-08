@@ -247,6 +247,12 @@ file, so edit `index.html` and regenerate rather than editing it directly.
     ?kiosk=1              full-screen touch layout with an on-screen keypad
     ?cn=QA76.73%20.P98    run this call number on load
     ?loc=Dept%20History   pick a collection; matched loosely against COLLECTIONS[].match
+    ?keypad=1             show the built-in on-screen keypad; off by default,
+                          because touch devices raise their own keyboard
+    ?schematic=1          force the schematic drawing even where the plans exist
+    ?keypad=1             show the built-in keypad; off by default, because
+                          touch devices raise their own keyboard
+    ?schematic=1          force the schematic drawing even where plans exist
     #kiosk                hash form of kiosk, for hosts that strip query strings
 
 ## Open work, roughly in order

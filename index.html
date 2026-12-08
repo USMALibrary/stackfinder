@@ -247,7 +247,7 @@
     <div id="kiosk">
       <div id="kTop">
         <h2>Find a book on the shelf</h2>
-        <p>Type the call number from the catalogue record, then press Find.</p>
+        <p>Tap the box to bring up the keyboard, type the call number from the catalogue record, then press Find.</p>
         <div id="kRow">
           <input id="kq" type="text" placeholder="E181 .W47" autocomplete="off" spellcheck="false">
           <button class="go" id="kFind">Find</button>
@@ -315,7 +315,11 @@ const NE   =[0.655,0.155,0.995,0.405],
       CTR_E=[[0.655,0.405,0.748,0.605],[0.912,0.405,0.995,0.605]],
       SE   =[0.655,0.625,0.995,0.975],
       SW   =[0.008,0.605,0.410,0.975],
-      CTR_N=[0.210,0.170,0.410,0.405];
+      CTR_N=[0.210,0.170,0.410,0.405],
+      /* "Central Shelves" in the collections list means the shelving that runs
+         around the rotunda wall, so it is a ring, not a block. */
+      ROT_RING=[[0.412,0.407,0.638,0.435],[0.412,0.605,0.638,0.633],
+                [0.412,0.435,0.440,0.605],[0.610,0.435,0.638,0.605]];
 
 /* elevator sign says floor 4 ends JZ6010 and floor 5 starts JZ6045;
    the collections directory puts JX-PQ on floor 4. Flag the overlap. */
@@ -328,11 +332,18 @@ const GAPNOTE="This sits between the last run on floor 4 (ends JZ6010.S43) and t
 const FLOORS=[
  {n:1,plan:"floor01.png",name:"Main Entrance",blurb:"Front desk, cafe, CEP, Law &amp; Philosophy",
   stacks:[],
-  places:[{label:"Library Front Desk",rect:null},{label:"Cafe",rect:null},
+  places:[{label:"Library Front Desk",rect:null,
+           where:"first floor, by the rotunda — also interlibrary loan pickup"},
+          {label:"Class of 1957 Cafe",rect:null},
+          {label:"Class of 1968 Rotunda",rect:[0.44,0.43,0.61,0.61],where:"centre of the building"},
+          {label:"Thomas Jefferson 1802 Statue",rect:[0.44,0.43,0.61,0.61],
+           where:"the rotunda, over the coat of arms terrazzo"},
+          {label:"USMA Coat of Arms Terrazzo",rect:[0.44,0.43,0.61,0.61],where:"the rotunda floor"},
+          {label:"South Entrance",rect:[0.46,0.90,0.61,0.985],where:"the main entrance, south side"},
           {label:"Center for Enhanced Performance",rect:null},
           {label:"Department of Law &amp; Philosophy",rect:null}]},
 
- {n:2,plan:"floor02.png",name:"Periodicals &amp; Reference",blurb:"Periodicals, gov docs, AV, microform, writing centre",
+ {n:2,plan:"floor02.png",name:"Periodicals &amp; Reference",blurb:"Help kiosk, research help, writing centre, gov docs",
   stacks:[
    {id:"NE",label:"East Wing, rooms 233-236",room:"233-236",
     where:"east wing, north end",short:"East / north",rects:[NE2],
@@ -340,55 +351,73 @@ const FLOORS=[
    {id:"SE",label:"East Wing, rooms 235-237",room:"235-237",
     where:"east wing, south end",short:"East / south",rects:[SE],
     holds:["Journals and periodicals","Bound periodicals","DVDs",
-           "Government Documents","Microfilm"]},
+           "Government Documents","Microfilm","Microform"]},
    {id:"DEPT",label:"Departmental Collections",room:"236",
     where:"compact shelving, east wing centre",short:"Compact",
     rects:[CTR_E[0]],unsure:true,
     note:"Moved here in Aug 2026, after these wing signs were printed, so the exact bay is inferred.",
     holds:["Law departmental library","English departmental library","GEO departmental library",
            "Math departmental library","History departmental library"]},
-   {id:"C",label:"Central Shelves",where:"central shelving just north of the rotunda",
-    short:"Central",rects:[CTR_N],unsure:true,
-    holds:["Reference Books","Howitzers (class year books, 1895\u2013present)","New Books Display"]}],
-  places:[{label:"Library Research Space",rect:null},
+   {id:"C",label:"Central Shelves",where:"shelving around the rotunda wall",
+    short:"Rotunda",rects:ROT_RING,
+    holds:["Reference Books","Howitzers (class year books, 1895–present)","New Books Display"]}],
+  places:[{label:"Help Kiosk",rect:null,where:"second floor — you are standing at it"},
+          {label:"Library Research Help Space",rect:null},
+          {label:"Reserve Room",rect:[0.655,0.405,0.995,0.605],
+           where:"east side, centre",unsure:true,
+           note:"The tour guide places the Reserve Room centred on the east side of this floor."},
+          {label:"Course Reserves",rect:[0.655,0.405,0.995,0.605],where:"the Reserve Room, east side"},
+          {label:"Class of 1953 Recreational Reading Room",rect:[0.415,0.88,0.90,0.975],
+           where:"along the south wall",unsure:true},
+          {label:"Class of 1986 USMA Class Ring Case",rect:[0.21,0.17,0.41,0.29],
+           where:"northwest portion",unsure:true},
+          {label:"Library Exhibit Space",rect:[0.21,0.29,0.41,0.405],
+           where:"northwest portion",unsure:true},
           {label:"Reference Desk",rect:[0.50,0.14,0.60,0.26],where:"centre, north of the rotunda"},
           {label:"Circulation Desk",rect:[0.38,0.76,0.47,0.86],where:"centre, south of the rotunda"},
-          {label:"Course Reserves",rect:null},
-          {label:"Recreation Reading Room",rect:null},{label:"Printers",rect:null},
-          {label:"USMA Class Ring Case",rect:null}]},
+          {label:"Printers",rect:null}]},
 
- {n:3,plan:"floor03.png",name:"Shelves A \u2013 G",sign:["A","G 9999"],signLabel:"A \u2013 G",
-  blurb:"Library administration, collaborative rooms 301-303",
+ {n:3,plan:"floor03.png",name:"Shelves A – G",sign:["A","G 9999"],signLabel:"A – G",
+  blurb:"Library administration, honor kiosk, collaborative rooms",
   stacks:[
    {id:"NE",label:"East Wing, rooms 315-317",room:"315-317",
     where:"east wing, north end",short:"East / north",rects:[NE],
-    start:"A",range:"A \u2013 D"},
+    start:"A",range:"A – D"},
    {id:"SE",label:"East Wing, rooms 316-318",room:"316-318",
     where:"east wing, south end",short:"East / south",rects:[SE],
     start:"D",range:"D"},
    {id:"SW",label:"West Wing, rooms 307-313",room:"307-313",
     where:"west wing",short:"West wing",rects:[SW],
-    start:"E",range:"E \u2013 G"},
-   {id:"C",label:"Central Shelves",where:"",short:"\u2014",rects:[],unsure:true,
-    note:"Not on any wing sign and not identified on the floor plan. Ask at the desk.",
+    start:"E",range:"E – G"},
+   {id:"C",label:"Central Shelves",where:"shelving around the rotunda wall",
+    short:"Rotunda",rects:ROT_RING,
     holds:["Records of the Union and Confederate Armies"]}],
-  places:[{label:"Library Administration",rect:null},{label:"Honor Kiosk",rect:null},
-          {label:"Collaborative Rooms 301-303",rect:[0.41,0.80,0.645,0.975],where:"centre, south of the rotunda"},
-          {label:"Reserve Book Room",rect:CTR_N,where:"centre, north of the rotunda"}]},
+  places:[{label:"Library Administration",rect:null},
+          {label:"Class of 1957 Honor Kiosk",rect:null,where:"third floor"},
+          {label:"Collaborative Rooms 301-303",rect:[0.41,0.80,0.645,0.975],
+           where:"south side — three seminar rooms, including the Class of 1976 Collaborative Work Room"},
+          {label:"Class of 1976 Collaborative Work Room",rect:[0.41,0.80,0.645,0.975],
+           where:"south side, with the other seminar rooms"},
+          {label:"Reading Area",rect:[0.415,0.17,0.655,0.405],
+           where:"just north of the rotunda staircase"},
+          {label:"Balcony",rect:[0.655,0.02,0.995,0.14],
+           where:"north end of the east stack, overlooking the Plain",unsure:true}]},
 
- {n:4,plan:"floor04.png",name:"Shelves H \u2013 JZ6010",sign:["H","JZ 6010 .Z999"],
-  signLabel:"H \u2013 JZ6010",blurb:"Library classroom, staff offices, CFE",
+ {n:4,plan:"floor04.png",name:"Shelves H – JZ6010",sign:["H","JZ 6010 .Z999"],
+  signLabel:"H – JZ6010",blurb:"Library classroom, staff offices, CFE, dissertations",
   stacks:[
    {id:"E",label:"East Wing, rooms 427-430",room:"427-430",
     where:"east wing",short:"East wing",
     rects:[[0.655,0.19,0.995,0.405],CTR_E[0],CTR_E[1],SE],
-    start:"H",range:"H \u2013 JZ"},
-   {id:"C",label:"Central Shelves",where:"",short:"\u2014",rects:[],unsure:true,
-    note:"Not on any wing sign and not identified on the floor plan. Ask at the desk.",
-    holds:["Dissertations"]}],
+    start:"H",range:"H – JZ"},
+   {id:"C",label:"Dissertations shelving",where:"east side of the Class of 1949 Reading Area",
+    short:"Centre",rects:[[0.60,0.17,0.70,0.405]],unsure:true,
+    note:"The tour guide places these on the east side of the Class of 1949 Reading Area. The older collections list calls it Central Shelves, which elsewhere means the rotunda wall, so check both if the reading area comes up empty.",
+    holds:["Dissertations","Theses"]}],
   places:[{label:"West Wing, rooms 407-426",rect:[0.008,0.405,0.41,0.975],
            where:"west wing \u2014 Library Classroom, Library Staff Offices, CFE Classroom, restrooms"},
-          {label:"Center for Faculty Excellence",rect:[0.008,0.405,0.41,0.975],where:"west wing, rooms 407-426"},
+          {label:"Center for Faculty Excellence",rect:[0.008,0.405,0.41,0.975],
+           where:"west wing, rooms 407-426"},
           {label:"Classroom 423 / CFE Classroom (CTE)",rect:[0.10,0.62,0.235,0.85],
            where:"west wing, rooms 407-426",unsure:true,
            note:"JH423. The 2007 plan numbers this room 423 and calls it Media Rm, so the box may need nudging."},
@@ -396,33 +425,64 @@ const FLOORS=[
            where:"west wing, rooms 407-426",unsure:true,
            note:"JH414. The 2007 plan calls room 414 the Instruction Lab."},
           {label:"Library Staff Offices",rect:[0.008,0.85,0.41,0.975],where:"west wing, rooms 407-426"},
-          {label:"Collaborative Rooms 401-403",rect:[0.41,0.80,0.645,0.975],where:"centre, south of the rotunda"}]},
+          {label:"Collaborative Rooms 401-403",rect:[0.41,0.80,0.645,0.975],
+           where:"centre, south of the rotunda — the Class of 1994 Collaborative Work Room"},
+          {label:"Class of 1994 Collaborative Work Room",rect:[0.41,0.80,0.645,0.975],
+           where:"centre, south of the rotunda"},
+          {label:"Class of 1949 Reading Area",rect:[0.415,0.17,0.655,0.405],
+           where:"north of the rotunda",unsure:true},
+          {label:"Whistler Memorial",rect:[0.655,0.78,0.995,0.88],
+           where:"south east wing",unsure:true},
+          {label:"Poe Memorial",rect:[0.37,0.68,0.45,0.79],
+           where:"the archway leading to the south west wing",unsure:true},
+          {label:"Thomas Jefferson Cabinet Replica",rect:null},
+          {label:"Class of 1925 Geophysical Globe",rect:null,
+           where:"beside the Jefferson Cabinet Replica"},
+          {label:"Kosciuszko Bust",rect:null},
+          {label:"Napoleon Bust",rect:null}]},
 
- {n:5,plan:"floor05.png",name:"Shelves JZ6045 \u2013 Z",sign:["JZ 6045","Z 9999"],
-  signLabel:"JZ6045 \u2013 Z",blurb:"Meeting room 513, seminar room 514, collaborative 501-503",
+ {n:5,plan:"floor05.png",name:"Shelves JZ6045 – Z",sign:["JZ 6045","Z 9999"],
+  signLabel:"JZ6045 – Z",blurb:"Seminar rooms, quiet reading, circulating collection",
   stacks:[
    {id:"NE",label:"North East Wing",room:"515",where:"north east wing",short:"East / north",
-    rects:[NE],start:"JZ 6045",range:"JZ6045 \u2013 PZ",unsure:true,
+    rects:[NE],start:"JZ 6045",range:"JZ6045 – PZ",unsure:true,
     note:"Assigned by elimination: the two photographed wall signs name the other wings, so the rest of the floor's range sits here. Its own wing sign has not been photographed."},
    {id:"SE",label:"East Wing, rooms 516-518",room:"516-518",where:"east wing",short:"East wing",
-    rects:[SE],start:"Q",range:"Q \u2013 S",holds:["Oversized Books"]},
+    rects:[SE],start:"Q",range:"Q – S",holds:["Oversized Books"]},
    {id:"SW",label:"West Wing, rooms 506-513",room:"506-513",where:"west wing",short:"West wing",
-    rects:[SW],start:"T",range:"T \u2013 Z"},
-   {id:"C",label:"Central Shelves",where:"",short:"\u2014",rects:[],unsure:true,
-    note:"Not on any wing sign and not identified on the floor plan. Ask at the desk.",
+    rects:[SW],start:"T",range:"T – Z"},
+   {id:"C",label:"Central Shelves",where:"shelving around the rotunda wall",
+    short:"Rotunda",rects:ROT_RING,
     holds:["Paperback Book and Media Exchange"]}],
   places:[{label:"Meeting Room 513",rect:[0.008,0.405,0.075,0.605],where:"west wing, far west end"},
-          {label:"Seminar Room 514",rect:CTR_N,where:"west wing, north end"},
-          {label:"Collaborative Rooms 501-503",rect:[0.41,0.80,0.645,0.975],where:"centre, south of the rotunda"}]},
+          {label:"Seminar Room 514 / Class of 1985 Seminar Room",rect:CTR_N,
+           where:"west wing, northwest corner",note:"Seats 35."},
+          {label:"Collaborative Rooms 501-503",rect:[0.41,0.80,0.645,0.975],
+           where:"centre, south of the rotunda — includes the Class of 1974 Collaborative Room"},
+          {label:"Class of 1974 Collaborative Room",rect:[0.41,0.80,0.645,0.975],
+           where:"centre, south of the rotunda"},
+          {label:"Class of 1995 Reading Room",rect:[0.415,0.17,0.655,0.405],
+           where:"the open central area to the north, overlooking the Plain and Doubleday Field"},
+          {label:"General Bradley Office Furniture",rect:[0.44,0.43,0.62,0.62],
+           where:"the central part of the floor"}]},
 
- {n:6,plan:"floor06.png",name:"Rotunda Level",blurb:"Haig Room, Terrace, Piano Room",stacks:[],
-  places:[{label:"6th Floor Rotunda",rect:null},{label:"Haig Room",rect:null},
-          {label:"Terrace",rect:[0.655,0.02,0.995,0.16],where:"north side, east end"},
-          {label:"Piano Room",rect:null}]}
+ {n:6,plan:"floor06.png",name:"Rotunda Level",blurb:"Haig Room, Terrace, Rotunda Art Gallery",stacks:[],
+  places:[{label:"Class of 1981 Rotunda Art Gallery",rect:[0.44,0.43,0.62,0.62],
+           where:"the sixth floor lobby"},
+          {label:"Haig Room",rect:[0.655,0.35,0.995,0.80],
+           where:"east, through the doors at the rotunda's southeast corner",unsure:true,
+           note:"Reserved for special functions; the hallway is open to patrons."},
+          {label:"Haig Hallway",rect:[0.60,0.55,0.70,0.80],
+           where:"off the rotunda's southeast corner",unsure:true},
+          {label:"Piano",rect:[0.60,0.55,0.70,0.80],
+           where:"at the end of the Haig Hallway, free to use when the Haig Room is not in use"},
+          {label:"Class of 1975 Terrace",rect:[0.655,0.02,0.995,0.16],
+           where:"north side — Hudson River, Plain and Trophy Point views"},
+          {label:"Thomas Sully Portraits",rect:null,where:"the south wall of the Haig Room"}]}
 ];
 /* not in this building */
 const OFFSITE=[{label:"Archives &amp; Special Collections",
-  note:"Cullum Hall, across Thayer Road. Contact a librarian for directions. (The older directory still lists Bartlett Hall North.)"}];
+  note:"Moving to Cullum Hall, across Thayer Road, opening soon. No longer in Bartlett Hall North, though some guides still say so. Contact a librarian before going over."}];
 
 const EXAMPLES=["E181 .W47","CT275","DS557","HD30.28","PN1995","PR6023","QA76.73","U21","Atlases","Howitzers"];
 
@@ -438,7 +498,7 @@ const COLLECTIONS=[
  {id:"gov",label:"Gov Docs / Periodicals",floor:2,zone:"SE",match:["gov","period","journal","serial"]},
  {id:"over",label:"Oversized",floor:5,zone:"SE",match:["oversiz","folio"]}
 ];
-const NOTICES=[{floors:[4],text:"Floor 4 is under construction for the new Writing Center. Some runs have shifted; check with the desk."}];
+const NOTICES=[{floors:[4],text:"The south east corner of floor 4 is being turned into classroom space, so shelving in the east wing may have shifted. Check with the desk if a run is not where this says."}];
 let collection="main";
 function collFromLoc(loc){
   const t=String(loc||"").toLowerCase();
@@ -554,14 +614,19 @@ const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x121419);
 scene.fog=new THREE.Fog(0x121419,130,340);
 const camera=new THREE.PerspectiveCamera(40,1,0.5,2000);
-const HOME=new THREE.Vector3(58,78,108);
+/* HOME is an OFFSET FROM THE LOOK-AT POINT, not an absolute position.
+   Scaling an absolute position changes the viewing angle as well as the
+   distance, which tips the camera further overhead the further back it goes. */
+const HOME_OFF=new THREE.Vector3(58,32,108);
 /* A perspective camera's fov is vertical, so a tall narrow viewport has a
    narrow HORIZONTAL field and the building spills off both sides. Widening
-   the fov to compensate would distort badly at 9:16, so pull the camera back
-   instead: every view distance is multiplied by fitK. */
+   the fov would distort badly at 9:16, so pull the camera back instead. */
 let fitK=1;
-const fitFor=a=>Math.min(3.2,Math.max(1,1.45/Math.max(a,0.2)));
-camera.position.copy(HOME);
+const fitFor=a=>Math.min(3.2,Math.max(1,1.30/Math.max(a,0.2)));
+/* The floor labels hang off the left of the plates, so the content's centre
+   is left of the model's. In portrait the keypad owns the bottom third, so
+   aim lower and the building rides higher up the screen. */
+const CENTRE_X=-9;
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 stage.appendChild(renderer.domElement);
@@ -737,11 +802,16 @@ const shaft=new THREE.Line(new THREE.BufferGeometry().setFromPoints(
 shaft.computeLineDistances(); world.add(shaft);
 
 let routeLine=null, exploded=true, expT=1, plansOn=true, surveyOn=false, kioskOn=false, active=null;
+function homeTarget(){
+  const top=recs[recs.length-1].baseY;
+  return new THREE.Vector3(CENTRE_X, top*.45+3+(camera.aspect<1?-12:0), 0);
+}
+const homePos=()=>homeTarget().add(HOME_OFF.clone().multiplyScalar(fitK));
 function layout(t){
   const gap=7+t*12;
   recs.forEach((r,i)=>{ r.baseY=i*gap; r.group.position.y=r.baseY; });
-  const top=recs[recs.length-1].baseY;
-  shaft.scale.y=top+4; controls.target.set(0,top*.45+3,0);
+  shaft.scale.y=recs[recs.length-1].baseY+4;
+  controls.target.copy(homeTarget());
 }
 layout(1);
 
@@ -986,10 +1056,16 @@ $("svExport").onclick=()=>{
 };
 
 /* kiosk keypad */
+/* Touch devices raise their own keyboard when the field is focused, and two
+   keyboards on one screen is worse than none. ?keypad=1 brings ours back for
+   a device with no on-screen keyboard of its own. */
+const SHOW_KEYPAD=new URLSearchParams(location.search).get("keypad")==="1";
 const PAD=[["A","B","C","D","E","F","G","H","I"],["J","K","L","M","N","O","P","Q","R"],
            ["S","T","U","V","W","X","Y","Z","."],["1","2","3","4","5","6","7","8","9"]];
 function buildPad(){
-  const p=$("kPad"); p.innerHTML="";
+  const p=$("kPad");
+  if(!SHOW_KEYPAD){ p.style.display="none"; return; }
+  p.innerHTML="";
   PAD.forEach(row=>{ const d=document.createElement("div"); d.className="kr";
     row.forEach(ch=>{ const b=document.createElement("button"); b.textContent=ch;
       b.onclick=()=>{ $("kq").value+=ch; }; d.appendChild(b); });
@@ -1013,9 +1089,8 @@ function bumpIdle(){
 ["pointerdown","keydown","wheel"].forEach(ev=>document.addEventListener(ev,bumpIdle,{passive:true}));
 function resetView(){
   active=null; clearRoute(); paint();
-  fly={t:0,fromP:camera.position.clone(),toP:HOME.clone().multiplyScalar(fitK),
-       fromT:controls.target.clone(),
-       toT:new THREE.Vector3(0,recs[recs.length-1].baseY*.45+3,0)};
+  fly={t:0,fromP:camera.position.clone(),toP:homePos(),
+       fromT:controls.target.clone(),toT:homeTarget()};
 }
 $("kReset").onclick=()=>{ $("kq").value=""; run(""); resetView(); };
 
@@ -1086,6 +1161,10 @@ function resize(){
     if(fly){ fly.toP=fly.toT.clone().add(fly.toP.clone().sub(fly.toT).multiplyScalar(k/fitK)); }
     fitK=k;
   }
+  if(!active&&!fly&&recs.length){             // idle: reframe for the new shape
+    controls.target.copy(homeTarget());
+    camera.position.copy(homePos());
+  }
 }
 new ResizeObserver(resize).observe(stage); resize();
 const clock=new THREE.Clock();
@@ -1108,8 +1187,9 @@ function tick(){
 }
 
 (function start(){
-  fitK=fitFor(stage.clientHeight?stage.clientWidth/stage.clientHeight:1.6);
-  camera.position.copy(HOME).multiplyScalar(fitK);
+  resize();
+  controls.target.copy(homeTarget());
+  camera.position.copy(homePos());
   const p=new URLSearchParams(location.search);
   const hash=(location.hash||"").replace("#","").toLowerCase();
   if(p.get("kiosk")==="1"||hash==="kiosk") setKiosk(true,p.get("unlock")!=="1");

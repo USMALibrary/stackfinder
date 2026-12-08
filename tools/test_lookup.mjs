@@ -74,7 +74,7 @@ const place = (q) => { const r = mod.findByName(q); return r && r.place ? `${r.f
 ok("JH414 is floor 4 west wing", place("414"), "4:west wing, rooms 407-426");
 ok("JH423 is floor 4 west wing", place("423"), "4:west wing, rooms 407-426");
 ok("CTE finds 423",              place("CTE"), "4:west wing, rooms 407-426");
-ok("JH514 is floor 5 west wing", place("514"), "5:west wing, north end");
+ok("JH514 is floor 5 west wing", place("514"), "5:west wing, northwest corner");
 
 console.log("-- Alma location strings --");
 [["Dept History - Jefferson 2nd Floor", "dept"], ["Main Collection", "main"],
