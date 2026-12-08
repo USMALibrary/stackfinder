@@ -553,15 +553,21 @@ const stage=document.getElementById("stage");
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x121419);
 scene.fog=new THREE.Fog(0x121419,130,340);
-const camera=new THREE.PerspectiveCamera(40,1,0.5,900);
+const camera=new THREE.PerspectiveCamera(40,1,0.5,2000);
 const HOME=new THREE.Vector3(58,78,108);
+/* A perspective camera's fov is vertical, so a tall narrow viewport has a
+   narrow HORIZONTAL field and the building spills off both sides. Widening
+   the fov to compensate would distort badly at 9:16, so pull the camera back
+   instead: every view distance is multiplied by fitK. */
+let fitK=1;
+const fitFor=a=>Math.min(3.2,Math.max(1,1.45/Math.max(a,0.2)));
 camera.position.copy(HOME);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 stage.appendChild(renderer.domElement);
 const controls=new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true; controls.dampingFactor=.07;
-controls.minDistance=30; controls.maxDistance=330; controls.maxPolarAngle=Math.PI*.495;
+controls.minDistance=24; controls.maxDistance=900; controls.maxPolarAngle=Math.PI*.495;
 scene.add(new THREE.HemisphereLight(0xbfd4ff,0x121419,.85));
 const kl=new THREE.DirectionalLight(0xffffff,1.05); kl.position.set(60,110,55); scene.add(kl);
 const fl2=new THREE.DirectionalLight(0x8fb0d8,.35); fl2.position.set(-70,40,-60); scene.add(fl2);
@@ -777,7 +783,7 @@ function drawRoute(rec,t){
 }
 let fly=null;
 function flyTo(pt,dist){
-  const d=dist||62,dir=new THREE.Vector3(.6,.62,.78).normalize();
+  const d=(dist||62)*fitK, dir=new THREE.Vector3(.6,.62,.78).normalize();
   fly={t:0,fromP:camera.position.clone(),toP:pt.clone().add(dir.multiplyScalar(d)),
        fromT:controls.target.clone(),toT:pt.clone()};
 }
@@ -1007,7 +1013,8 @@ function bumpIdle(){
 ["pointerdown","keydown","wheel"].forEach(ev=>document.addEventListener(ev,bumpIdle,{passive:true}));
 function resetView(){
   active=null; clearRoute(); paint();
-  fly={t:0,fromP:camera.position.clone(),toP:HOME.clone(),fromT:controls.target.clone(),
+  fly={t:0,fromP:camera.position.clone(),toP:HOME.clone().multiplyScalar(fitK),
+       fromT:controls.target.clone(),
        toT:new THREE.Vector3(0,recs[recs.length-1].baseY*.45+3,0)};
 }
 $("kReset").onclick=()=>{ $("kq").value=""; run(""); resetView(); };
@@ -1068,8 +1075,18 @@ function updateRose(){
   roseG.setAttribute("transform","rotate("+(Math.atan2(pB.x-pA.x,pB.y-pA.y)*180/Math.PI).toFixed(1)+" 33 33)");
 }
 
-function resize(){ const w=stage.clientWidth,h=stage.clientHeight; if(!w||!h) return;
-  renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+function resize(){
+  const w=stage.clientWidth,h=stage.clientHeight; if(!w||!h) return;
+  renderer.setSize(w,h,false);
+  camera.aspect=w/h; camera.updateProjectionMatrix();
+  const k=fitFor(camera.aspect);
+  if(Math.abs(k-fitK)>0.001){                 // dolly to keep the same framing
+    const off=camera.position.clone().sub(controls.target).multiplyScalar(k/fitK);
+    camera.position.copy(controls.target).add(off);
+    if(fly){ fly.toP=fly.toT.clone().add(fly.toP.clone().sub(fly.toT).multiplyScalar(k/fitK)); }
+    fitK=k;
+  }
+}
 new ResizeObserver(resize).observe(stage); resize();
 const clock=new THREE.Clock();
 function tick(){
@@ -1091,6 +1108,8 @@ function tick(){
 }
 
 (function start(){
+  fitK=fitFor(stage.clientHeight?stage.clientWidth/stage.clientHeight:1.6);
+  camera.position.copy(HOME).multiplyScalar(fitK);
   const p=new URLSearchParams(location.search);
   const hash=(location.hash||"").replace("#","").toLowerCase();
   if(p.get("kiosk")==="1"||hash==="kiosk") setKiosk(true,p.get("unlock")!=="1");
