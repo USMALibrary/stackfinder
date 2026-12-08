@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Jefferson Hall Stack Finder</title>
-<meta name="claude:search" content="An interactive 3D stack finder for Jefferson Hall, the USMA Library at West Point. Enter a Library of Congress call number or a place name and it highlights the floor and shelf area on a stack of real CAD floor plans, with compass directions and a route from the passenger elevators. Has a full-screen kiosk mode with an on-screen keyboard, and a survey mode for recording the start and end call number of each shelf run. Also known as a stack map, shelf locator, or library wayfinding tool.">
+<meta name="claude:search" content="An interactive stack finder for Jefferson Hall, the USMA Library at West Point. Enter a Library of Congress call number or a place name and it highlights the floor and the shelf area on a simplified diagram of the building, with compass directions and a route from the elevators. Has a full-screen kiosk mode. Also known as a stack map, shelf locator, or library wayfinding tool.">
 <style>
   /* USMA Library style guide. Avenir Next LT Pro and Salisbury are licensed, so
      they are named first and used wherever the machine already has them; the
@@ -543,6 +543,7 @@ const OFFSITE=[{label:"Archives &amp; Special Collections",
    things people actually walk up and ask for instead. Display text first, then
    what gets searched. */
 const QUICK=[["Ring Case","Ring Case"],
+             ["West Point Press","West Point Press"],
              ["Writing Center","Mounger Writing Center"],
              ["Math Models","Mathematical String Models"]];
 const EXAMPLES=["E181 .W47","CT275","DS557","HD30.28","PN1995","PR6023","QA76.73","U21","Atlases","Howitzers"];
@@ -762,13 +763,15 @@ function schematicTexture(f){
   g.beginPath(); g.arc(X(rx),Y(ry),rr*W*0.55,0,Math.PI*2); g.stroke();
   label("ROTUNDA",rx,ry+0.145,17);
 
-  box(SCHEMA.eastCore,"rgba(255,255,255,.04)","rgba(255,255,255,.35)",2);
-  label("STAIR",(SCHEMA.eastCore[0]+SCHEMA.eastCore[2])/2,
-                (SCHEMA.eastCore[1]+SCHEMA.eastCore[3])/2,15,"rgba(255,255,255,.35)");
+  /* The east stair is deliberately NOT drawn. It is the one feature on this
+     diagram that is purely circulation, nothing in the directions refers to it,
+     and it is the kind of detail an OPSEC review would reasonably ask about.
+     SCHEMA.eastCore is kept only so the geometry is not lost. Do not re-add it
+     without checking with the OPSEC officer. */
 
-  box(ELEV,"rgba(178,180,179,.22)","rgba(120,205,235,.75)",3);   // the elevators
+  box(ELEV,"rgba(178,180,179,.20)","rgba(178,180,179,.80)",3);   // the elevators
   g.textAlign="right";
-  label("LIFTS",ELEV[0]-0.012,(ELEV[1]+ELEV[3])/2,16,"rgba(150,215,240,.85)");
+  label("ELEVATORS",ELEV[0]-0.012,(ELEV[1]+ELEV[3])/2,16,"rgba(210,213,208,.9)");
   g.textAlign="center";
 
   (f.stacks||[]).forEach(z=>(z.rects||[]).forEach(r=>{        // shelf areas
@@ -975,8 +978,8 @@ function paint(){
     });
     r.places.forEach(pp=>{
       const tgt=active&&active.place===pp.place&&r.floor===F;
-      pp.mesh.material.color.setHex(tgt?0xBFB8AB:0x6B736B);
-      pp.mesh.material.opacity=tgt?.85:(on?.3:.07);
+      pp.mesh.material.color.setHex(tgt?0xFFD530:0x6B736B);   // same gold as a shelf hit
+      pp.mesh.material.opacity=tgt?.92:(on?.28:.07);
     });
   });
 }
