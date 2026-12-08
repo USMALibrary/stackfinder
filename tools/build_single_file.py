@@ -76,6 +76,22 @@ def main():
     # the import map only existed to resolve the two imports we just removed
     out = re.sub(r'<script type="importmap">[\s\S]*?</script>\s*', "", out)
 
+
+    # fonts and the logo are inlined too, or file:// leaves the page unstyled
+    for name in sorted(os.listdir(os.path.join(ROOT, "fonts"))
+                       if os.path.isdir(os.path.join(ROOT, "fonts")) else []):
+        if not name.endswith(".woff2"):
+            continue
+        with open(os.path.join(ROOT, "fonts", name), "rb") as f:
+            uri = "data:font/woff2;base64," + base64.b64encode(f.read()).decode()
+        out = out.replace(f"url(fonts/{name})", f"url({uri})")
+    logo = os.path.join(ROOT, "logo-light.svg")
+    if os.path.exists(logo):
+        with open(logo, "rb") as f:
+            out = out.replace('src="logo-light.svg"',
+                              'src="data:image/svg+xml;base64,'
+                              + base64.b64encode(f.read()).decode() + '"')
+
     os.makedirs(os.path.join(ROOT, "dist"), exist_ok=True)
     dest = os.path.join(ROOT, "dist", "stackfinder-kiosk.html")
     with open(dest, "w", encoding="utf8") as f:

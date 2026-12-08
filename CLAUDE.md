@@ -275,6 +275,45 @@ file, so edit `index.html` and regenerate rather than editing it directly.
    3D is an enhancement, which is the right shape for 508, but the page has not
    been tested with a screen reader and the keypad buttons need labels.
 
+## Brand
+
+Follows the USMA Library Digital Assets Style Guide. The palette is the guide's
+CAMO combination, chosen over the boxed "grays with a pop" primary because the
+3D model needs a dark field to read and a white kiosk glares in the lobby.
+
+    --bg      #333C33   camo dark green, the guide's dark
+    --ink     #F1F2F2   body text
+    --pale    #F2E2A8   pale yellow, headings and the floor number
+    --gold    #FFD530   the accent: target zone, route, call numbers
+    --muted   #B2B4B3   cool gray
+    --line    #4B554B   borders, derived from the background
+
+There is no navy anywhere in the guide; the earlier blue scheme was invented and
+has been removed. If the light scheme is ever wanted for a web embed, it is
+#F1F2F2 ground, #555150 text, #FFD530 accent, #83847A and #B2B4B3, and the
+three.js materials, fog and grid all need new values to read on it.
+
+Avenir Next LT Pro and Salisbury Bold are licensed faces and are NOT shipped.
+They are named first in each stack and used wherever the machine already has
+them. The fallbacks are the guide's own open faces, self-hosted in fonts/ from
+@fontsource so nothing is fetched from a CDN:
+
+    --sans      Avenir Next LT Pro -> Nunito Sans
+    --serif     Libre Baskerville            (headings)
+    --display   League Gothic                (the big floor number, plate labels)
+    --mono      system mono                  (call numbers; 0/O must not blur)
+
+Plate labels are drawn to a canvas, which takes whatever face is loaded at that
+instant, so start() redraws them on document.fonts.ready.
+
+logo-light.svg is the light library logo (the gold-ring version), in both the
+kiosk header and the staff sidebar. It was traced from the supplied CorelDRAW
+PDF with pdftocairo and its viewBox cropped to the artwork, so it carries no
+whitespace; aspect is 1.218 wide to tall. Both img tags remove themselves on
+error, so a missing file degrades to the title alone rather than a broken image.
+The .ai file in the same set is a PDF wrapper whose artwork lives only in
+Illustrator private data, so it renders blank; use the .pdf or this .svg.
+
 ## Conventions
 
 - No build step and no framework. Keep it one HTML file plus assets.
