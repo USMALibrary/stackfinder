@@ -415,8 +415,9 @@ const FLOORS=[
           {label:"Course Reserves",rect:[0.655,0.405,0.995,0.605],where:"the Reserve Room, east side"},
           {label:"Class of 1953 Recreational Reading Room",rect:[0.415,0.88,0.90,0.975],
            where:"along the south wall",unsure:true},
-          {label:"Class of 1986 USMA Class Ring Case",rect:[0.21,0.17,0.41,0.29],
-           where:"northwest portion",unsure:true},
+          {label:"Class of 1986 USMA Class Ring Case",rect:[0.237,0.363,0.355,0.427],
+           where:"north west, along the corridor wall",
+           note:"Located from a marked plan, 8 Dec 2026."},
           {label:"Library Exhibit Space",rect:[0.21,0.29,0.41,0.405],
            where:"northwest portion",unsure:true},
           {label:"Reference Desk",rect:[0.50,0.14,0.60,0.26],where:"center, north of the rotunda"},
@@ -541,16 +542,9 @@ const OFFSITE=[{label:"Archives &amp; Special Collections",
    automatically when Scout links in, so the kiosk row holds shortcuts to the
    things people actually walk up and ask for instead. Display text first, then
    what gets searched. */
-const QUICK=[["Howitzers (yearbooks)","Howitzers"],
-             ["Course Reserves","Course Reserves"],
-             ["Poe Arch","Poe Memorial"],
-             ["Math Models","Mathematical String Models"],
-             ["West Point Press","West Point Press"],
-             ["Ring Case","Ring Case"],
-             ["Haig Room","Haig Room"],
-             ["Terrace","Class of 1975 Terrace"],
+const QUICK=[["Ring Case","Ring Case"],
              ["Writing Center","Mounger Writing Center"],
-             ["Archives","Archives"]];
+             ["Math Models","Mathematical String Models"]];
 const EXAMPLES=["E181 .W47","CT275","DS557","HD30.28","PN1995","PR6023","QA76.73","U21","Atlases","Howitzers"];
 
 /* A call number alone is ambiguous once a title sits in a named collection,
@@ -785,16 +779,20 @@ function schematicTexture(f){
   label("EAST WING",0.825,0.075,22,"rgba(255,255,255,.4)");
   label("WEST WING",0.100,0.455,22,"rgba(255,255,255,.4)");
 
-  // the main entrance, on the south face: every set of directions starts here
-  const ex=0.535, ey=SCHEMA.spine[3];
-  g.strokeStyle="rgba(255,213,48,.8)"; g.lineWidth=6;           // the doorway
-  g.beginPath(); g.moveTo(X(ex-0.038),Y(ey)); g.lineTo(X(ex+0.038),Y(ey)); g.stroke();
-  g.lineWidth=2;                                                  // arrow pointing in
-  g.beginPath(); g.moveTo(X(ex),Y(ey-0.012)); g.lineTo(X(ex),Y(ey-0.055)); g.stroke();
-  g.beginPath(); g.moveTo(X(ex),Y(ey-0.070)); g.lineTo(X(ex-0.012),Y(ey-0.048));
-  g.lineTo(X(ex+0.012),Y(ey-0.048)); g.closePath();
-  g.fillStyle="rgba(255,213,48,.85)"; g.fill();
-  label("MAIN ENTRANCE",ex,ey-0.098,15,"rgba(255,213,48,.8)");
+  // The main entrance is on the south face of floor 1 and nowhere else, so it
+  // is drawn on floor 1 only. The north arrow below carries the orientation on
+  // every other plate.
+  if(f.n===1){
+    const ex=0.535, ey=SCHEMA.spine[3];
+    g.strokeStyle="rgba(255,213,48,.8)"; g.lineWidth=6;           // the doorway
+    g.beginPath(); g.moveTo(X(ex-0.038),Y(ey)); g.lineTo(X(ex+0.038),Y(ey)); g.stroke();
+    g.lineWidth=2;                                                  // arrow pointing in
+    g.beginPath(); g.moveTo(X(ex),Y(ey-0.012)); g.lineTo(X(ex),Y(ey-0.055)); g.stroke();
+    g.beginPath(); g.moveTo(X(ex),Y(ey-0.070)); g.lineTo(X(ex-0.012),Y(ey-0.048));
+    g.lineTo(X(ex+0.012),Y(ey-0.048)); g.closePath();
+    g.fillStyle="rgba(255,213,48,.85)"; g.fill();
+    label("MAIN ENTRANCE",ex,ey-0.098,15,"rgba(255,213,48,.8)");
+  }
 
   g.strokeStyle="rgba(255,213,48,.8)"; g.fillStyle="rgba(255,213,48,.9)";  // north arrow
   g.lineWidth=3; g.beginPath();
