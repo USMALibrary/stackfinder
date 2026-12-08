@@ -857,21 +857,43 @@ function camAxes(dir){
   const right=new THREE.Vector3().crossVectors(fwd,new THREE.Vector3(0,1,0)).normalize();
   return {fwd,right,up:new THREE.Vector3().crossVectors(right,fwd).normalize()};
 }
+let lastFit=null;
+/* Frame by measuring rather than by predicting. Put the camera somewhere, push
+   the model's eight corners through the real projection, read where they land
+   in normalised device coordinates, correct, repeat. Two or three passes
+   converge. Working out the framing from a hand-rolled camera basis looks like
+   the same arithmetic and is not: it silently disagrees with what three.js
+   actually renders, and the picture ends up off centre with no way to see why
+   from the code. This asks the camera instead of second-guessing it. */
 function frameFor(box){
-  const c=box.getCenter(new THREE.Vector3()), [bt,bb]=hiddenBands();
-  const vt=Math.tan(camera.fov*Math.PI/360);
-  const vte=vt*(1-bt-bb), hte=vte*camera.aspect;
-  const {fwd,right,up}=camAxes(VIEW_DIR);
-  const p=new THREE.Vector3(); let d=30;
-  for(let i=0;i<8;i++){
-    p.set(i&1?box.max.x:box.min.x, i&2?box.max.y:box.min.y, i&4?box.max.z:box.min.z).sub(c);
-    const z=-p.dot(fwd);                     // positive is toward the camera
-    d=Math.max(d, Math.abs(p.dot(right))/hte+z, Math.abs(p.dot(up))/vte+z);
+  const corners=[];
+  for(let i=0;i<8;i++) corners.push(new THREE.Vector3(
+    i&1?box.max.x:box.min.x, i&2?box.max.y:box.min.y, i&4?box.max.z:box.min.z));
+  const [bt,bb]=hiddenBands();
+  const yTop=1-2*bt, yBot=-1+2*bb, yMid=(yTop+yBot)/2, yH=Math.max(.25,yTop-yBot);
+  const keepP=camera.position.clone(), keepQ=camera.quaternion.clone();
+  const target=box.getCenter(new THREE.Vector3());
+  const q=new THREE.Vector3(), right=new THREE.Vector3(), up=new THREE.Vector3();
+  let d=Math.max(80,box.getSize(new THREE.Vector3()).length()*2), passes=0;
+  for(;passes<12;passes++){
+    camera.position.copy(target).addScaledVector(VIEW_DIR,d);
+    camera.lookAt(target); camera.updateMatrixWorld(true);
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    for(const p of corners){ q.copy(p).project(camera);
+      if(q.x<x0)x0=q.x; if(q.x>x1)x1=q.x; if(q.y<y0)y0=q.y; if(q.y>y1)y1=q.y; }
+    const s=Math.min(1.88/Math.max(x1-x0,1e-4), yH*.94/Math.max(y1-y0,1e-4));
+    const vt=Math.tan(camera.fov*Math.PI/360);
+    right.setFromMatrixColumn(camera.matrixWorld,0);
+    up.setFromMatrixColumn(camera.matrixWorld,1);
+    target.addScaledVector(right,(x1+x0)/2*d*vt*camera.aspect)
+          .addScaledVector(up,((y1+y0)/2-yMid)*d*vt);
+    d/=s;
+    if(Math.abs(s-1)<.004) break;
   }
-  d*=1.05;
+  camera.position.copy(keepP); camera.quaternion.copy(keepQ); camera.updateMatrixWorld(true);
   fitK=d/127;                                // keeps the per-zone fly distances in step
-  const tgt=c.clone().addScaledVector(up,d*vt*(bt-bb));
-  return {target:tgt, position:tgt.clone().addScaledVector(VIEW_DIR,d)};
+  lastFit={bt,bb,d,passes,box:box.getSize(new THREE.Vector3())};
+  return {target:target.clone(), position:target.clone().addScaledVector(VIEW_DIR,d)};
 }
 const homeFrame=()=>frameFor(contentBox());
 const homeTarget=()=>homeFrame().target;
@@ -1240,9 +1262,27 @@ function updateRose(){
   roseG.setAttribute("transform","rotate("+(Math.atan2(pB.x-pA.x,pB.y-pA.y)*180/Math.PI).toFixed(1)+" 33 33)");
 }
 
+const DEBUG=new URLSearchParams(location.search).get("debug")==="1";
+function debugLine(){
+  if(!DEBUG) return;
+  let el=document.getElementById("dbg");
+  if(!el){ el=document.createElement("div"); el.id="dbg";
+    el.style.cssText="position:absolute;left:8px;bottom:8px;z-index:9;font:11px/1.5 "+
+      "ui-monospace,monospace;color:#FFD530;background:rgba(0,0,0,.72);padding:6px 9px;"+
+      "border-radius:5px;white-space:pre;pointer-events:none";
+    stage.appendChild(el); }
+  const f=lastFit||{};
+  el.textContent=
+    "stage   "+stage.clientWidth+" x "+stage.clientHeight+"   aspect "+camera.aspect.toFixed(3)+"\n"+
+    "hidden  top "+((f.bt||0)*100).toFixed(1)+"%   bottom "+((f.bb||0)*100).toFixed(1)+"%\n"+
+    "box     "+(f.box?[f.box.x,f.box.y,f.box.z].map(n=>n.toFixed(0)).join(" x "):"-")+"\n"+
+    "dist    "+(f.d||0).toFixed(1)+"   passes "+(f.passes==null?"-":f.passes+1)+"\n"+
+    "target  "+controls.target.toArray().map(n=>n.toFixed(1)).join(", ");
+}
 function goHome(){
   const f=homeFrame();
   controls.target.copy(f.target); camera.position.copy(f.position);
+  debugLine();
 }
 function resize(){
   const w=stage.clientWidth,h=stage.clientHeight; if(!w||!h) return;
@@ -1250,6 +1290,7 @@ function resize(){
   camera.aspect=w/h; camera.updateProjectionMatrix();
   const f=homeFrame();                        // also refreshes fitK
   if(!active&&!fly){ controls.target.copy(f.target); camera.position.copy(f.position); }
+  debugLine();
 }
 /* The canvas can be measured before the sidebar has collapsed or the plan
    textures have sized their sprites, and a frame computed then is wrong. Any

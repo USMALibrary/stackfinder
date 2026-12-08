@@ -4,7 +4,7 @@
 floor0*.png
 tools/source/
 
-# build output: contains the embedded plans, same rule applies
+# build output: the --plans variant embeds the drawings, same rule applies
 dist/
 
 # operational detail: the repo is public

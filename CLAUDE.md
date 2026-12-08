@@ -22,7 +22,7 @@ Do not open `index.html` with `file://`. The plan textures are loaded by
     floor01..06.png   plan textures, white line art on transparency, 2048x1237
     tools/make_plans.py   regenerates the textures from the source PDF
     tools/test_lookup.mjs regression tests for the call-number routing
-    tools/build_single_file.py  builds the self-contained kiosk file
+    tools/build_single_file.py  builds the self-contained offline file
     shelf-runs.json   endcap range labels photographed on the floors, not yet routed
 
 three.js 0.160 loads from `cdn.jsdelivr.net` via an import map. See "Open work"
@@ -205,21 +205,34 @@ Managed browser policy on the kiosk hardware blocks local files, so the public
 https deployment is the only one that runs there and the single-file build is a
 staff-laptop tool. See `NOTES-internal.md`.
 
-## The kiosk build
+## The offline build
 
-No web server can be installed on the kiosk hardware, and a browser on
-`file://` blocks both ES module imports and the texture fetches the normal
-build needs. Hence a second artifact that depends on neither:
+A browser on `file://` blocks ES module imports and the texture fetches the
+normal build relies on, so there is a second artifact that depends on neither.
+It was originally the way onto the kiosk; `edge://policy` later showed https is
+permitted there, so the hosted page serves the kiosk and this is a staff-laptop
+tool. See `NOTES-internal.md`.
+
+It comes in two forms, and the default is the safe one:
 
     npm install three@0.160.0
-    python3 tools/build_single_file.py     # -> dist/stackfinder-kiosk.html
+    python3 tools/build_single_file.py             # -> dist/stackfinder-offline.html
+    python3 tools/build_single_file.py --plans     # -> dist/stackfinder-offline-with-plans.html
 
-One file, about 3.8MB, with the three.js build, OrbitControls and all six plan
-textures embedded as data URIs. No server, no network, no CDN. It opens from
-`file://`, where that is permitted.
+Both embed three.js, OrbitControls, the fonts and the logo, so nothing is ever
+fetched. They differ in one thing:
 
-Because it embeds the plans, this artifact is subject to the same handling as
-they are: `dist/` is gitignored and the file is never published.
+The default pins `FORCE_SCHEMATIC` on and embeds no drawing at all, about
+1.1MB. It is the hosted page in a single file and carries nothing withheld, so
+it can be emailed or handed to anyone on the same terms as the public site.
+
+`--plans` embeds all six CAD textures as data URIs, about 4.2MB, and prints a
+handling warning. Sharper than the schematic for shelf survey work, and subject
+to the same handling as the drawings themselves: internal machines only, never
+email, Teams, the website or the public kiosk.
+
+`dist/` is gitignored either way, so neither is ever published. Build the
+default unless someone specifically needs plan-accurate line art.
 
 It pins `three@0.160.0` because that release still ships `build/three.min.js`,
 the last UMD build, which sidesteps module loading on `file://` entirely. Later

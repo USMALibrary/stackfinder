@@ -1,19 +1,28 @@
 #!/usr/bin/env python3
-"""Build a single self-contained HTML file for the patron kiosk.
+"""Build a single self-contained HTML file: no server, no network.
 
-    npm install three@0.160.0          # once, in this folder
-    python3 tools/build_single_file.py
+    npm install three@0.160.0                      # once, in this folder
+    python3 tools/build_single_file.py             # schematic, safe to share
+    python3 tools/build_single_file.py --plans     # embeds the CAD drawings
 
-Produces dist/stackfinder-kiosk.html: one file, no server, no network. Open it
-with file:// and everything works, because the three.js build, OrbitControls and
-all six floor plans are embedded in the document.
+Two outputs, and the difference is the whole point:
 
-Why it exists: no web server can be installed on the kiosk hardware, and a
-browser on file:// blocks both ES module imports and the texture fetches the
-normal build relies on. Embedding removes both. See NOTES-internal.md for the
-device and policy detail.
+  dist/stackfinder-offline.html
+      The default. Draws the same schematic the hosted page draws, from the
+      rectangles in the code. No architectural drawing is embedded, so this
+      file can be emailed, copied to a shared drive or handed to anyone, on
+      exactly the same terms as the public site.
 
-This output embeds the architectural drawings, so it is NOT for public hosting.
+  dist/stackfinder-offline-with-plans.html
+      Only with --plans. Embeds all six CAD-derived floor plans. Sharper than
+      the schematic for shelf survey work on a laptop with no wifi, and for
+      that reason internal: not for email, not for Teams, not for the website,
+      not for the public kiosk. A 4 MB .html attachment looks harmless and is
+      not. See the project's OPSEC brief.
+
+Either way three.js, OrbitControls, the fonts and the logo are embedded, so the
+file opens from file:// with nothing fetched. Both are gitignored with the rest
+of dist/.
 """
 import base64
 import os
@@ -23,12 +32,14 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THREE = os.path.join(ROOT, "node_modules", "three")
 PLANS = [f"floor{n:02d}.png" for n in range(1, 7)]
+WITH_PLANS = "--plans" in sys.argv[1:]
 
 
 def need(path, hint):
     if not os.path.exists(path):
         sys.exit(f"missing {path}\n  {hint}")
     return path
+
 
 
 def main():
@@ -59,14 +70,27 @@ def main():
     code = re.sub(r"^\s*import .*?;\s*$", "", code, flags=re.M)
     code = "const OrbitControls = THREE.OrbitControls;\n" + code
 
-    # textures become data URIs, so nothing is ever fetched
-    data = {}
-    for p in PLANS:
-        with open(need(os.path.join(ROOT, p), "floor plans are gitignored; copy them in"), "rb") as f:
-            data[p] = "data:image/png;base64," + base64.b64encode(f.read()).decode()
-    code = code.replace("loader.load(f.plan,", "loader.load(PLAN_DATA[f.plan],")
-    plan_block = "const PLAN_DATA = {\n" + ",\n".join(
-        f'  "{k}": "{v}"' for k, v in data.items()) + "\n};\n"
+    if WITH_PLANS:
+        # textures become data URIs, so nothing is ever fetched
+        data = {}
+        for p in PLANS:
+            with open(need(os.path.join(ROOT, p),
+                           "floor plans are gitignored; copy them in from SharePoint"), "rb") as f:
+                data[p] = "data:image/png;base64," + base64.b64encode(f.read()).decode()
+        code = code.replace("loader.load(f.plan,", "loader.load(PLAN_DATA[f.plan],")
+        plan_block = "const PLAN_DATA = {\n" + ",\n".join(
+            f'  "{k}": "{v}"' for k, v in data.items()) + "\n};\n"
+    else:
+        # Pin the schematic on rather than deleting the loader: the page keeps
+        # one code path, and there is no filename left pointing at a drawing.
+        before = code
+        code = code.replace(
+            'const FORCE_SCHEMATIC=new URLSearchParams(location.search).get("schematic")==="1"\n'
+            '  ||(location.hash||"").toLowerCase()==="#schematic";',
+            "const FORCE_SCHEMATIC=true;  /* schematic build: no drawing is embedded */")
+        if code == before:
+            sys.exit("could not pin FORCE_SCHEMATIC on; index.html has changed shape")
+        plan_block = ""
 
     out = html[:app.start()] + (
         "<script>" + three_js + "</script>\n"
@@ -93,11 +117,19 @@ def main():
                               + base64.b64encode(f.read()).decode() + '"')
 
     os.makedirs(os.path.join(ROOT, "dist"), exist_ok=True)
-    dest = os.path.join(ROOT, "dist", "stackfinder-kiosk.html")
+    name = "stackfinder-offline-with-plans.html" if WITH_PLANS else "stackfinder-offline.html"
+    dest = os.path.join(ROOT, "dist", name)
     with open(dest, "w", encoding="utf8") as f:
         f.write(out)
     print(f"{dest}  {os.path.getsize(dest) / 1048576:.1f} MB")
     print("open it directly with file:// -- no server needed")
+    if WITH_PLANS:
+        print("\n  !! This file has the six CAD floor plans embedded in it.")
+        print("     Internal use on a staff machine only. Do not email it, post it")
+        print("     to Teams, put it on the website, or load it on the public kiosk.")
+        print("     For a copy you can share, run this script with no arguments.\n")
+    else:
+        print("schematic build: no architectural drawing is embedded, safe to share")
 
 
 if __name__ == "__main__":
